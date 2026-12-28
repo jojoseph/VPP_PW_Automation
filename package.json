@@ -1,0 +1,28 @@
+{
+  "name": "vpp-pw-automation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright TypeScript tests for Virtuals Plug & Play",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "playwright test",
+    "test:framework": "playwright test tests/framework",
+    "test:games": "playwright test tests/games",
+    "test:negative": "playwright test --grep @negative",
+    "report:html": "playwright show-report reports/html"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

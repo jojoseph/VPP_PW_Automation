@@ -1,0 +1,49 @@
+# Changelog
+
+Records every update to this framework, newest first.
+
+## 0.3.0 - 2026-12-28
+
+### Added
+
+- Tests GAME_010 to GAME_013: unknown launch values still open the lobby.
+
+## 0.2.0 - 2026-12-28
+
+### Added
+
+- `LauncherPage` and the `launchUrl` fixture: every test creates its own launch URL.
+- Tests GAME_007 to GAME_009 and FRAMEWORK_005.
+- Settings to change the proxy URL and player.
+
+### Changed
+
+- GAME_006 compares the menu with the backend configuration.
+- Two workers instead of one; one retry in CI.
+
+### Removed
+
+- `LAUNCH_TOKEN` and the fixed list of games.
+
+### Fixed
+
+- GAME_001 now passes without a pasted token.
+
+## 0.1.0 - 2026-12-28
+
+### Added
+
+- Project setup: strict TypeScript, ESLint, Prettier and Playwright, with exact versions.
+- QA environment settings and clear errors for missing or unknown settings.
+- `GameLobbyPage`, the `lobby` fixture, and launch and game test data.
+- Framework self-checks FRAMEWORK_001 to FRAMEWORK_004.
+- Game launch tests GAME_001 to GAME_006.
+
+### Known issues
+
+- GAME_001 has not passed yet. It needs a fresh launch token; the supplied one is now rejected.
+- TypeScript stays on version 6 because the ESLint plugin does not support version 7 yet.
+
+### Not started
+
+- Allure reports, GitHub Actions and the second-machine test.

@@ -1,0 +1,49 @@
+# VPP_PW_Automation
+
+Playwright TypeScript tests for Virtuals Plug & Play. Running them needs no AI tool.
+
+## Set up
+
+Needs Node.js 26 LTS and network access to the QA site.
+
+```powershell
+npm ci
+npx playwright install chromium
+Copy-Item .env.example .env   # first time only: this replaces an existing .env
+```
+
+## Run
+
+| Command                                  | What it runs                       |
+| ---------------------------------------- | ---------------------------------- |
+| `npm test`                               | Everything                         |
+| `npm run test:framework`                 | Framework self-checks              |
+| `npm run test:games`                     | All game launch tests              |
+| `npm run test:negative`                  | Negative tests                     |
+| `npx playwright test --grep "GAME_001:"` | One test                           |
+| `npx playwright test --grep "@AC-05"`    | Tests for one acceptance criterion |
+| `npm run report:html`                    | Opens the last report              |
+
+Add `--headed` to a `npx playwright test` command to watch the browser.
+
+## How launching works
+
+Each test opens the behaviour proxy, adds the player if missing, and generates a new launch URL. A URL works only once.
+
+To use another player or proxy, set the values listed in `.env.example` in your `.env` file.
+
+Reports and traces contain used launch URLs, so share them with care.
+
+## The list of games
+
+GAME_006 compares the menu with the backend configuration and attaches `games.json` to the report.
+
+## Checks before review
+
+```powershell
+npm run typecheck
+npm run lint
+npm run format:check
+```
+
+Record every update in `CHANGELOG.md`.
