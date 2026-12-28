@@ -17,7 +17,18 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0, // Every attempt gets a fresh launch URL.
   forbidOnly: !!process.env.CI,
   outputDir: 'test-results',
-  reporter: [['list'], ['html', { outputFolder: 'reports/html', open: 'never' }]],
+  globalSetup: './src/utils/clean-allure-results.ts',
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'reports/html', open: 'never' }],
+    [
+      'allure-playwright',
+      {
+        resultsDir: 'allure-results',
+        environmentInfo: { Environment: process.env.TEST_ENV, Node: process.version },
+      },
+    ],
+  ],
   use: {
     navigationTimeout: 30_000,
     screenshot: 'only-on-failure',

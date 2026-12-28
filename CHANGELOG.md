@@ -2,6 +2,17 @@
 
 Records every update to this framework, newest first.
 
+## 0.4.0 - 2026-12-28
+
+### Added
+
+- Allure 3 report, with the commands `report:allure` and `report:allure:build`. Java is not needed.
+- Old Allure results are cleared before each run.
+
+### Known issues
+
+- QA is sometimes slow. In one run GAME_006 and GAME_012 failed: a script never finished loading, and a new session was rejected. Both passed when run again.
+
 ## 0.3.0 - 2026-12-28
 
 ### Added
@@ -46,4 +57,4 @@ Records every update to this framework, newest first.
 
 ### Not started
 
-- Allure reports, GitHub Actions and the second-machine test.
+- GitHub Actions and the second-machine test.

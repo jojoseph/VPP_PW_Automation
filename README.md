@@ -14,15 +14,17 @@ Copy-Item .env.example .env   # first time only: this replaces an existing .env
 
 ## Run
 
-| Command                                  | What it runs                       |
-| ---------------------------------------- | ---------------------------------- |
-| `npm test`                               | Everything                         |
-| `npm run test:framework`                 | Framework self-checks              |
-| `npm run test:games`                     | All game launch tests              |
-| `npm run test:negative`                  | Negative tests                     |
-| `npx playwright test --grep "GAME_001:"` | One test                           |
-| `npx playwright test --grep "@AC-05"`    | Tests for one acceptance criterion |
-| `npm run report:html`                    | Opens the last report              |
+| Command                                  | What it runs                                        |
+| ---------------------------------------- | --------------------------------------------------- |
+| `npm test`                               | Everything                                          |
+| `npm run test:framework`                 | Framework self-checks                               |
+| `npm run test:games`                     | All game launch tests                               |
+| `npm run test:negative`                  | Negative tests                                      |
+| `npx playwright test --grep "GAME_001:"` | One test                                            |
+| `npx playwright test --grep "@AC-05"`    | Tests for one acceptance criterion                  |
+| `npm run report:html`                    | Opens the last Playwright report                    |
+| `npm run report:allure`                  | Builds and opens the Allure report; Ctrl+C stops it |
+| `npm run report:allure:build`            | Builds the Allure report in `reports/allure`        |
 
 Add `--headed` to a `npx playwright test` command to watch the browser.
 
@@ -33,6 +35,8 @@ Each test opens the behaviour proxy, adds the player if missing, and generates a
 To use another player or proxy, set the values listed in `.env.example` in your `.env` file.
 
 Reports and traces contain used launch URLs, so share them with care.
+
+The Allure report opens on your computer only, because it contains launch URLs. It covers the latest run: starting a new run clears the old results.
 
 ## The list of games
 
