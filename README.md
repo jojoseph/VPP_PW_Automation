@@ -54,6 +54,14 @@ npm run format:check
 
 Record every update in `CHANGELOG.md`.
 
+## Test catalogue
+
+`npm run registry:generate` writes `reports/test-registry.json`, a list of scenario tests and environments that a future UI can read. Every test needs an ID such as `GAME_001` and a criterion tag such as `@AC-02`.
+
+## If every game test fails
+
+QA is internal. Check your VPN or office network first: open the behaviour proxy page in a browser.
+
 ## GitHub Actions
 
 The workflow is `.github/workflows/tests.yml`. Code checks run on GitHub's own machines. Game tests need a self-hosted runner, because QA is internal.

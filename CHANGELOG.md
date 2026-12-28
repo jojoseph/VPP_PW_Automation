@@ -2,6 +2,21 @@
 
 Records every update to this framework, newest first.
 
+## 0.6.0 - 2026-12-28
+
+### Added
+
+- `registry:generate`: writes the test catalogue for a future UI to `reports/test-registry.json`. It stops if a test has no ID or criterion, or if an ID is repeated.
+- Framework self-checks FRAMEWORK_006 and FRAMEWORK_007.
+
+### Changed
+
+- The project now uses ES modules.
+
+### Known issues
+
+- In the clean-copy rehearsal, GAME_011 failed once on a blank page and then passed 4 times. As with GAME_006 earlier, `/client/v2.23.39.3/static/js/main.js` never finished loading from QA.
+
 ## 0.5.0 - 2026-12-28
 
 ### Added

@@ -2,6 +2,7 @@
   "name": "vpp-pw-automation",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Playwright TypeScript tests for Virtuals Plug & Play",
   "engines": {
     "node": ">=26"
@@ -19,8 +20,9 @@
     "report:allure:build": "allure generate ./allure-results --output reports/allure --clean",
     "report:allure": "npm run report:allure:build && allure open reports/allure --host 127.0.0.1",
     "check:no-ai": "node scripts/check-no-ai.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:no-ai",
-    "validate": "npm run check && npm test"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:no-ai && npm run registry:generate",
+    "validate": "npm run check && npm test",
+    "registry:generate": "node scripts/generate-registry.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

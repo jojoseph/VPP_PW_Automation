@@ -32,6 +32,7 @@ export default defineConfig({
   use: {
     navigationTimeout: 30_000,
     screenshot: 'only-on-failure',
+    video: 'retain-on-first-failure',
     trace: 'retain-on-failure',
   },
   projects: [
