@@ -50,4 +50,16 @@ npm run lint
 npm run format:check
 ```
 
+`npm run check` runs these and the AI dependency check. `npm run validate` also runs every test.
+
 Record every update in `CHANGELOG.md`.
+
+## GitHub Actions
+
+The workflow is `.github/workflows/tests.yml`. Code checks run on GitHub's own machines. Game tests need a self-hosted runner, because QA is internal.
+
+1. Choose a company machine that can open the QA site and stays on. It needs Git, and Windows needs PowerShell 7.
+2. In the GitHub repository, open Settings > Actions > Runners > New self-hosted runner, and follow the steps.
+3. Give the runner the extra label `vpp-qa`.
+
+Keep the repository private: anyone who can change the workflow can run code on that machine. Reports are kept for 7 days and contain used launch URLs.

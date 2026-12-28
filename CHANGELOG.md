@@ -2,6 +2,13 @@
 
 Records every update to this framework, newest first.
 
+## 0.5.0 - 2026-12-28
+
+### Added
+
+- GitHub Actions workflow: code checks on GitHub, game tests on a self-hosted runner. It has not run yet.
+- `check:no-ai`, `check` and `validate` commands.
+
 ## 0.4.0 - 2026-12-28
 
 ### Added
@@ -57,4 +64,4 @@ Records every update to this framework, newest first.
 
 ### Not started
 
-- GitHub Actions and the second-machine test.
+- The second-machine test.

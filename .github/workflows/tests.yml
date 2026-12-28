@@ -1,0 +1,58 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Code checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_ENV: qa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:framework
+
+  games:
+    name: Game tests on QA
+    needs: checks
+    # QA is internal, so this needs a runner inside the company network.
+    runs-on: [self-hosted, vpp-qa]
+    timeout-minutes: 30
+    # Never run two pipelines against QA together.
+    concurrency:
+      group: vpp-qa
+      cancel-in-progress: false
+    env:
+      TEST_ENV: qa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run test:games
+      - run: npm run report:allure:build
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports
+          path: reports/
+          retention-days: 7
