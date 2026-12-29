@@ -1,0 +1,232 @@
+import type { BrowserContext, Page, Request, WebSocket } from '@playwright/test';
+
+/** One call that the browser made, as a developer would see it in the Network tab. */
+export interface NetworkCall {
+  kind: 'HTTP' | 'WebSocket';
+  /** GET or POST, or the name of the WebSocket message. */
+  method: string;
+  /** The address without its parameters. */
+  url: string;
+  params: Record<string, string>;
+  request?: string;
+  status?: number;
+  response?: string;
+  ms?: number;
+  /** Seconds since the test started. */
+  at: number;
+  /** Plain reasons why this call may be wrong. */
+  problems: string[];
+}
+
+export interface NetworkLog {
+  calls: NetworkCall[];
+  /** Errors in the browser's console. */
+  console: string[];
+  /** Calls that were left out, because there were too many. */
+  leftOut: number;
+}
+
+const bodyLimit = 6_000;
+const callLimit = 200;
+const slow = 5_000;
+const secretName = /token|secret|password|authorization/i;
+const uuid = /\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi;
+
+/** Hides tokens, and keeps everything else readable. */
+export function hideSecrets(text: string): string {
+  return text
+    .replace(uuid, '[hidden]')
+    .replace(
+      /((?:token|secret|password)\w*\\*["']?\s*[=:]\s*\\*["']?)(?!\[hidden)[^\s"'\\&,}\]]+/gi,
+      '$1[hidden]',
+    );
+}
+
+const shorten = (text: string) =>
+  text.length > bodyLimit ? `${text.slice(0, bodyLimit)}\n… ${text.length} characters` : text;
+
+function readable(text: string): string {
+  try {
+    return shorten(hideSecrets(JSON.stringify(JSON.parse(text), null, 2)));
+  } catch {
+    return shorten(hideSecrets(text));
+  }
+}
+
+export function describeAddress(address: string): Pick<NetworkCall, 'url' | 'params' | 'problems'> {
+  const url = new URL(address);
+  const params: Record<string, string> = {};
+  const problems: string[] = [];
+  for (const [name, value] of url.searchParams) {
+    params[name] = secretName.test(name) && value ? '[hidden]' : hideSecrets(value);
+    if (!value) problems.push(`The parameter "${name}" is empty`);
+    if (/^(undefined|null|NaN)$/.test(value)) problems.push(`The parameter "${name}" is ${value}`);
+  }
+  const wrong = /\b(undefined|NaN|\[object)\b/.exec(url.pathname);
+  if (wrong) problems.push(`The address contains "${wrong[1]}"`);
+  return { url: hideSecrets(url.origin + url.pathname), params, problems };
+}
+
+/** Reads the messages in a WebSocket frame. The game uses JSON-RPC inside SockJS. */
+export function readFrame(
+  frame: string,
+): { id?: number; method?: string; [key: string]: unknown }[] {
+  try {
+    const list: unknown = JSON.parse(frame.replace(/^a(?=\[)/, ''));
+    return (Array.isArray(list) ? list : [list])
+      .map((item: unknown) => (typeof item === 'string' ? JSON.parse(item) : item))
+      .filter((item) => !!item && typeof item === 'object');
+  } catch {
+    return [];
+  }
+}
+
+/** Records the API calls of a test. Pictures, styles and video are kept only when they fail. */
+export class NetworkRecorder {
+  readonly log: NetworkLog = { calls: [], console: [], leftOut: 0 };
+  private readonly start = Date.now();
+  private readonly pending = new Set<Promise<void>>();
+
+  constructor(context: BrowserContext) {
+    context.on('page', (page) => this.watch(page));
+    context.on('requestfinished', (request) => this.track(this.finished(request)));
+    context.on('requestfailed', (request) => {
+      const reason = request.failure()?.errorText ?? 'unknown reason';
+      // The browser stops calls itself when a page closes or changes.
+      if (reason.includes('ERR_ABORTED')) return;
+      this.add({ ...this.describe(request), response: `No answer: ${reason}` }, 'No answer');
+    });
+  }
+
+  /** Adds a call that a test made itself. A wrong answer may be what the test wants. */
+  record(call: Omit<NetworkCall, 'kind' | 'at' | 'response'>, response: string): void {
+    const at = (Date.now() - this.start - (call.ms ?? 0)) / 1000;
+    const failed = call.status! >= 400 && `The server answered ${call.status}`;
+    this.add({ ...call, kind: 'HTTP', at, response: readable(response) }, failed);
+  }
+
+  /** Waits for the last answers. */
+  async finish(): Promise<NetworkLog> {
+    await Promise.race([
+      Promise.allSettled(this.pending),
+      new Promise((resolve) => setTimeout(resolve, 3_000)),
+    ]);
+    this.log.calls.sort((a, b) => a.at - b.at);
+    return this.log;
+  }
+
+  private watch(page: Page): void {
+    page.on('console', (message) => {
+      if (message.type() === 'error') this.note(message.text());
+    });
+    page.on('pageerror', (error) => this.note(`Script error: ${error.message}`));
+    page.on('websocket', (socket) => this.listen(socket));
+  }
+
+  private note(text: string): void {
+    const clean = shorten(hideSecrets(text));
+    if (this.log.console.length < 50 && !this.log.console.includes(clean)) {
+      this.log.console.push(clean);
+    }
+  }
+
+  private track(work: Promise<void>): void {
+    const done = work.catch(() => undefined).finally(() => this.pending.delete(done));
+    this.pending.add(done);
+  }
+
+  private describe(request: Request): NetworkCall {
+    const body = request.postData();
+    return {
+      kind: 'HTTP',
+      method: request.method(),
+      ...describeAddress(request.url()),
+      request: body ? readable(body) : undefined,
+      at: (Date.now() - this.start) / 1000,
+    };
+  }
+
+  private async finished(request: Request): Promise<void> {
+    const call = this.describe(request);
+    const response = await request.response();
+    if (!response) return;
+    const status = response.status();
+    const isApi =
+      ['xhr', 'fetch'].includes(request.resourceType()) && !/\.(m3u8|ts|mp4|svg)$/.test(call.url);
+    if (!isApi && status < 400) return;
+    const ms = Math.max(0, Math.round(request.timing().responseEnd));
+    const text = await response.text().catch(() => '');
+    call.at = Math.max(0, call.at - ms / 1000);
+    this.add(
+      { ...call, status, ms, response: text ? readable(text) : undefined },
+      status >= 400 && `The server answered ${status} ${response.statusText()}`.trim(),
+      ms > slow && `Slow: ${(ms / 1000).toFixed(1)} seconds`,
+    );
+  }
+
+  private listen(socket: WebSocket): void {
+    const { url, params, problems } = describeAddress(socket.url());
+    if (problems.length) {
+      const at = (Date.now() - this.start) / 1000;
+      this.add({ kind: 'WebSocket', method: 'Connect', url, params, at, problems });
+    }
+    const waiting: { id: number; call: NetworkCall; sent: number }[] = [];
+    socket.on('framesent', ({ payload }) => {
+      for (const { id, method, ...rest } of readFrame(String(payload))) {
+        if (!method) continue;
+        const call: NetworkCall = {
+          kind: 'WebSocket',
+          method,
+          url,
+          params: {},
+          request: readable(JSON.stringify(rest.params ?? {})),
+          at: (Date.now() - this.start) / 1000,
+          problems: [],
+        };
+        this.add(call);
+        if (id !== undefined) waiting.push({ id, call, sent: Date.now() });
+      }
+    });
+    socket.on('framereceived', ({ payload }) => {
+      for (const { id, method, result, error } of readFrame(String(payload))) {
+        const index = method ? -1 : waiting.findIndex((item) => item.id === id);
+        if (index < 0) continue;
+        const [{ call, sent }] = waiting.splice(index, 1);
+        call.ms = Date.now() - sent;
+        call.response = readable(JSON.stringify(error ?? result ?? null));
+        if (error) call.problems.push('The server answered with an error');
+        if (call.ms > slow) call.problems.push(`Slow: ${(call.ms / 1000).toFixed(1)} seconds`);
+      }
+    });
+  }
+
+  private add(call: NetworkCall, ...problems: (string | false)[]): void {
+    call.problems.push(...problems.filter((item) => item !== false));
+    // Calls with a problem are always kept.
+    if (this.log.calls.length >= callLimit && !call.problems.length) this.log.leftOut++;
+    else this.log.calls.push(call);
+  }
+}
+
+/** A plain text version, for the Playwright and Allure reports. */
+export function describeLog({ calls, console: errors }: NetworkLog): string {
+  const wrong = calls.filter((call) => call.problems.length);
+  const list = (values: Record<string, string>) =>
+    Object.entries(values).map(([name, value]) => `    ${name} = ${value || '(empty)'}`);
+  const show = (call: NetworkCall) =>
+    [
+      `${call.kind} ${call.method} ${call.url}`,
+      `  Result: ${call.status ?? (call.response ? 'answered' : 'no answer seen')}${call.ms === undefined ? '' : `, ${call.ms} ms`}`,
+      ...call.problems.map((problem) => `  PROBLEM: ${problem}`),
+      ...(Object.keys(call.params).length ? ['  Parameters:', ...list(call.params)] : []),
+      ...(call.request ? [`  Request: ${call.request}`] : []),
+      ...(call.response ? [`  Response: ${call.response}`] : []),
+    ].join('\n');
+  return [
+    `${calls.length} API calls, ${wrong.length} with a possible problem, ${errors.length} console errors`,
+    ...(errors.length ? ['CONSOLE ERRORS', ...errors] : []),
+    ...(wrong.length ? ['POSSIBLE PROBLEMS', ...wrong.map(show)] : []),
+    'ALL CALLS',
+    ...calls.map(show),
+  ].join('\n\n');
+}

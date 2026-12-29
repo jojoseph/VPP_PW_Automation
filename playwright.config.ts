@@ -26,6 +26,7 @@ export default defineConfig({
       'allure-playwright',
       {
         resultsDir: 'allure-results',
+        detail: false, // Only the steps that the tests name, not every click.
         environmentInfo: { Environment: process.env.TEST_ENV, Node: process.version },
       },
     ],
@@ -33,8 +34,9 @@ export default defineConfig({
   use: {
     navigationTimeout: 30_000,
     screenshot: 'only-on-failure',
-    video: 'retain-on-first-failure',
+    video: 'on',
     trace: 'retain-on-failure',
+    headless: false,
   },
   projects: [
     {

@@ -1,0 +1,8 @@
+{
+  "Game launch": "Opens VPP with valid, missing and wrong launch details. Shows whether players can get in, and whether wrong links are refused.",
+  "Game menu": "Compares the games and sub games with the needed list, and opens each one. Shows what is running, down or missing.",
+  "Game tiles": "Checks the name, icon and time on each game tile, and the names of the sub games.",
+  "Game bets": "Places small random bets in every running sub game, checks them under Open, and checks that wrong stakes are refused.",
+  "API: Lobby": "Calls the lobby's services directly. Checks the configuration and event feeds, and the answers to wrong requests.",
+  "API: Bets": "Checks the messages behind a bet: what the app sends, and what the server answers."
+}

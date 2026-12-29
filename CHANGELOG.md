@@ -2,6 +2,34 @@
 
 Records every update to this framework, newest first.
 
+## 0.8.0 - 2026-12-30
+
+### Added
+
+- API_001 to API_009, in `tests/api`, check the lobby's services and the messages behind a bet.
+- Every lobby test records its API calls, WebSocket messages and console errors. Tokens are hidden.
+- BET_006 to BET_012 check Open bets, the balance, possible returns, the smallest stake, a double click and wrong stakes.
+- `tests/modules.json` describes each module.
+- BET_001 to BET_005 place small random bets in every running game, and check the stake limits, the full slip and the live-event messages.
+- MENU_001 to MENU_008 check which games and sub games are running, needed and safe to open.
+- TILE_001 to TILE_007 check the tiles, icons and wording.
+- `test-data/expected-games.json` lists the needed games and their wording. An environment can have its own list.
+- Lobby tests attach `app-info`, with the application version. MENU_001 attaches `game-status`. The pipeline summary contains both.
+- Framework self-checks FRAMEWORK_011 and FRAMEWORK_012.
+- Environments `qa1`, `dev1` and `dev2`.
+
+### Changed
+
+- The Allure report groups tests as Game tests and API tests, by module, and shows only named steps.
+- `qa` is now called `qa2`, with the same address. Change `TEST_ENV=qa` to `TEST_ENV=qa2` in your `.env`.
+- The pipeline uses `qa2` unless a run profile names another environment.
+- Run profiles accept `appVersion`. Prettier ignores profiles, because the app writes them.
+- FRAMEWORK_002 checks every environment in the list.
+
+### Fixed
+
+- With two browsers, both used the same player. The game ends a player's session when it is opened again, so the tests disconnected each other. The second browser now uses its own player, such as `1234562`, and adds it if it is missing.
+
 ## 0.7.0 - 2026-12-29
 
 ### Added

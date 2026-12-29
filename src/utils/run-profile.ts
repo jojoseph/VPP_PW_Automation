@@ -8,6 +8,7 @@ const variables = {
   currency: 'PLAYER_CURRENCY',
   jurisdiction: 'PLAYER_JURISDICTION',
   balanceSymbol: 'BALANCE_SYMBOL',
+  appVersion: 'APP_VERSION',
 } as const;
 
 export interface ProfileRun {

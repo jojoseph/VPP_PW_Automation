@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "test": "playwright test",
     "test:framework": "playwright test tests/framework",
-    "test:games": "playwright test tests/games",
+    "test:games": "playwright test tests/games tests/api",
     "test:profile": "node scripts/run-profile.mjs",
     "test:negative": "playwright test --grep @negative",
     "report:html": "playwright show-report reports/html",

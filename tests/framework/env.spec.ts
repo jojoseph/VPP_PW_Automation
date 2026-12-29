@@ -1,8 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { environments } from '../../environments';
 import { getEnvironment, requireEnv } from '../../src/utils/env';
 
 test('FRAMEWORK_002: a known environment is loaded', () => {
-  expect(getEnvironment('qa').launcherUrl).toMatch(/^https?:\/\//);
+  expect(Object.keys(environments)).not.toHaveLength(0);
+  for (const name of Object.keys(environments)) {
+    expect(getEnvironment(name).launcherUrl, name).toMatch(/^https?:\/\//);
+  }
 });
 
 test('FRAMEWORK_003: an unknown environment is rejected', () => {

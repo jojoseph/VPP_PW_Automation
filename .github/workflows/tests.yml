@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      TEST_ENV: qa
+      TEST_ENV: qa2
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -51,7 +51,7 @@ jobs:
       # Let every waiting run take its turn. Without this, a new one cancels the one that waits.
       queue: max
     env:
-      TEST_ENV: qa
+      TEST_ENV: qa2
       PROFILE: ${{ inputs.profile }}
       PW_TEST_REPORTER: ${{ github.workspace }}/src/utils/summary-reporter.ts
     steps:

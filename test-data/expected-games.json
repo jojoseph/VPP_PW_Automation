@@ -1,0 +1,122 @@
+{
+  "default": [
+    {
+      "category": "US Football",
+      "tile": "US Football",
+      "subGames": [
+        {
+          "id": "VPP_AmericanFootball_NFL",
+          "name": "NFL",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "category": "Basketball",
+      "tile": "Basketball",
+      "subGames": [
+        {
+          "id": "VPP_Basketball_USA1",
+          "name": "US1",
+          "label": "US"
+        },
+        {
+          "id": "VPP_Basketball_USA2",
+          "name": "US2",
+          "label": "US2"
+        }
+      ]
+    },
+    {
+      "category": "Matchday_English",
+      "tile": "Matchday",
+      "subGames": [
+        {
+          "id": "VPP_Matchday_English",
+          "name": "Matchday_English",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "category": "Soccer",
+      "tile": "Football",
+      "subGames": [
+        {
+          "id": "VPP_Soccer_NationsCup",
+          "name": "World Cup",
+          "label": "World Cup"
+        },
+        {
+          "id": "VPP_Soccer_International",
+          "name": "Super League",
+          "label": "Super League"
+        },
+        {
+          "id": "VPP_Soccer_EuroLeague",
+          "name": "Euro",
+          "label": "Euro"
+        }
+      ]
+    },
+    {
+      "category": "Horses",
+      "tile": "Horses",
+      "subGames": [
+        {
+          "id": "VPP_Horses_US",
+          "name": "US Horses",
+          "label": "USA"
+        },
+        {
+          "id": "VPP_Horses_Sprints",
+          "name": "Sprints",
+          "label": "Sprints"
+        },
+        {
+          "id": "VPP_Horses_Flats",
+          "name": "Flats",
+          "label": "Flats"
+        }
+      ]
+    },
+    {
+      "category": "Motor Racing",
+      "tile": "Motor Racing",
+      "subGames": [
+        {
+          "id": "VPP_MotorRacing_StockCars",
+          "name": "Stock Cars",
+          "label": "Stock Cars"
+        },
+        {
+          "id": "VPP_MotorRacing_IndyCars",
+          "name": "Indy Cars",
+          "label": "Indy Cars"
+        }
+      ]
+    },
+    {
+      "category": "Dogs",
+      "tile": "Dogs",
+      "subGames": [
+        {
+          "id": "VPP_Dogs_Flats",
+          "name": "Flats",
+          "label": "Flats"
+        }
+      ]
+    },
+    {
+      "category": "Marble Racing",
+      "tile": "Marble Racing",
+      "subGames": [
+        {
+          "id": "VPP_Marbles_Sand2",
+          "name": "Marbles2",
+          "label": "Marbles2"
+        }
+      ]
+    }
+  ]
+}

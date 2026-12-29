@@ -35,6 +35,11 @@ export default class SummaryReporter implements Reporter {
         error: error && redact(error),
       };
     });
+    const attached = (name: string): unknown => {
+      const all = (this.suite?.allTests() ?? []).flatMap((test) => test.results);
+      const body = all.flatMap((item) => item.attachments).findLast((item) => item.name === name);
+      return body?.body && JSON.parse(redact(body.body.toString('utf8')));
+    };
     const summary = {
       type: 'test-runner-results',
       version: 1,
@@ -44,6 +49,8 @@ export default class SummaryReporter implements Reporter {
       seconds: result.duration / 1000,
       browsers: this.browsers,
       stopped: result.status === 'interrupted' || result.status === 'timedout',
+      app: attached('app-info'),
+      games: attached('game-status'),
       tests,
     };
     mkdirSync('test-summary', { recursive: true });

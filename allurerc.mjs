@@ -5,7 +5,7 @@ export default defineConfig({
   output: './reports/allure',
   plugins: {
     awesome: {
-      options: { reportLanguage: 'en', groupBy: ['parentSuite', 'suite', 'subSuite'] },
+      options: { reportLanguage: 'en', groupBy: ['epic', 'feature'] },
     },
   },
 });
