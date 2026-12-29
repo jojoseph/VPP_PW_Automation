@@ -2,6 +2,20 @@
 
 Records every update to this framework, newest first.
 
+## 0.7.0 - 2026-12-29
+
+### Added
+
+- The pipeline can run a profile from `run-profiles/`, which the Test Runner app writes. It checks the tests, settings and addresses first.
+- The pipeline uploads `test-summary`, a small result file without launch links or tokens.
+- Framework self-checks FRAMEWORK_008 to FRAMEWORK_010.
+
+### Changed
+
+- Pull requests no longer run game tests on the machine inside the company network.
+- Full reports are uploaded only when asked for, and are deleted after one day, because they can contain launch tokens.
+- Waiting pipeline runs take their turn instead of cancelling each other, and may take 60 minutes.
+
 ## 0.6.1 - 2026-12-29
 
 ### Fixed

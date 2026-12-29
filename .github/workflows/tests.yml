@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: Name of a file in run-profiles, without .json. Empty runs every game test.
+        type: string
+      full_reports:
+        description: Also upload the full reports. They can contain launch tokens.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,15 +39,21 @@ jobs:
   games:
     name: Game tests on QA
     needs: checks
+    # Never run pull request code on the machine inside the company network.
+    if: github.event_name != 'pull_request'
     # QA is internal, so this needs a runner inside the company network.
     runs-on: [self-hosted, vpp-qa]
-    timeout-minutes: 30
+    timeout-minutes: 60
     # Never run two pipelines against QA together.
     concurrency:
       group: vpp-qa
       cancel-in-progress: false
+      # Let every waiting run take its turn. Without this, a new one cancels the one that waits.
+      queue: max
     env:
       TEST_ENV: qa
+      PROFILE: ${{ inputs.profile }}
+      PW_TEST_REPORTER: ${{ github.workspace }}/src/utils/summary-reporter.ts
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,11 +62,20 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run test:games
-      - run: npm run report:allure:build
-        if: ${{ !cancelled() }}
+        if: ${{ !inputs.profile }}
+      - run: npm run test:profile
+        if: ${{ inputs.profile }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
+          name: test-summary
+          path: test-summary/
+          retention-days: 7
+      - run: npm run report:allure:build
+        if: ${{ !cancelled() && inputs.full_reports }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && inputs.full_reports }}
+        with:
           name: test-reports
           path: reports/
-          retention-days: 7
+          retention-days: 1

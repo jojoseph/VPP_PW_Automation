@@ -1,6 +1,7 @@
 node_modules/
 reports/
 test-results/
+test-summary/
 allure-results/
 .auth/
 .env
