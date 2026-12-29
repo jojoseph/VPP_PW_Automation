@@ -70,4 +70,8 @@ The workflow is `.github/workflows/tests.yml`. Code checks run on GitHub's own m
 2. In the GitHub repository, open Settings > Actions > Runners > New self-hosted runner, and follow the steps.
 3. Give the runner the extra label `vpp-qa`.
 
-Keep the repository private: anyone who can change the workflow can run code on that machine. Reports are kept for 7 days and contain used launch URLs.
+Keep the repository private: anyone who can change the workflow can run code on that machine. Pull requests run only the code checks, not the game tests.
+
+To start the game tests, open Actions > Tests > Run workflow. Enter the name of a file in `run-profiles/` to run that set of tests, or leave it empty to run them all.
+
+Each run uploads `test-summary`, which has no launch links and can be imported into the Test Runner app. Choose `full_reports` to also upload the full reports. They contain used launch URLs and are deleted after one day.
