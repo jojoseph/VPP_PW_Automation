@@ -2,6 +2,16 @@
 
 Records every update to this framework, newest first.
 
+## 0.6.1 - 2026-12-29
+
+### Fixed
+
+- Tests wait up to 60 seconds instead of 30 for the lobby, and a whole test may take 150 seconds instead of 60. The game's `main.js` sometimes takes over 30 seconds to download from QA, which made GAME_002, GAME_006 and GAME_011 fail now and then.
+
+### Known issues
+
+- GAME_006 failed once because VPP showed "An Error has occurred. Please Reload the game" for a valid launch. The balance had not arrived 12 seconds after connecting. The cause is not known, and a longer wait does not help.
+
 ## 0.6.0 - 2026-12-28
 
 ### Added

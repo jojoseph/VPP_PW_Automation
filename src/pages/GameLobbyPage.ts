@@ -41,7 +41,7 @@ export class GameLobbyPage {
   /** Launches, and returns the menu that the backend configuration asks for. */
   async launchAndReadConfig(url: URL): Promise<string[]> {
     const response = this.page.waitForResponse(/\/bms-logic\/embed\/v1\/config/, {
-      timeout: 30_000,
+      timeout: 60_000,
     });
     await this.launch(url);
     const config = (await (await response).json()) as { games: BackendGame[] };

@@ -11,8 +11,9 @@ getEnvironment(requireEnv('TEST_ENV'));
 
 export default defineConfig({
   testDir: './tests',
-  timeout: 60_000,
-  expect: { timeout: 30_000 }, // The lobby needs 10-15 seconds to start.
+  timeout: 150_000, // GAME_008 loads the lobby twice.
+  // The lobby usually needs 10-25 seconds. Its main.js alone has taken 38 seconds from QA.
+  expect: { timeout: 60_000 },
   workers: 2, // QA stopped responding when four browsers launched together.
   retries: process.env.CI ? 1 : 0, // Every attempt gets a fresh launch URL.
   forbidOnly: !!process.env.CI,
