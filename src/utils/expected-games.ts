@@ -1,5 +1,6 @@
 import lists from '../../test-data/expected-games.json' with { type: 'json' };
 import type { BackendGame } from './game-config';
+import type { VideoKind } from './video';
 
 export interface ExpectedGame {
   category: string;
@@ -15,6 +16,7 @@ export interface GameStatus {
   subGame: string;
   needed: boolean;
   state: GameState;
+  video?: VideoKind;
 }
 
 /** The needed games of an environment, or the default list. */
@@ -60,6 +62,7 @@ export function listStatus(
   expected: ExpectedGame[],
   offered: Map<string, BackendGame[]>,
   states: Map<string, GameState>,
+  videos: Map<string, VideoKind> = new Map(),
 ): GameStatus[] {
   const needed = new Set(expected.flatMap((game) => game.subGames.map((sub) => sub.id)));
   const tiles = new Map(expected.map((game) => [game.category, game.tile]));
@@ -70,6 +73,7 @@ export function listStatus(
       subGame: sub.gameName,
       needed: needed.has(sub.gameUid),
       state: states.get(sub.gameUid) ?? 'blocked',
+      video: videos.get(sub.gameUid),
     })),
   );
   const present = new Set(found.map((item) => item.id));

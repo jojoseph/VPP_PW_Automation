@@ -2,6 +2,88 @@
 
 Records every update to this framework, newest first.
 
+## 0.11.0 - 2026-12-30
+
+### Added
+
+- GUIDE_001 to GUIDE_008 check the Virtual Sports Notice, the six tips after it, and HOW TO PLAY in a single game.
+- RULES_001 to RULES_015 compare GAME RULES with the loaded games and with the expected stakes and RTP of every market, and check the stakes on the bet slip.
+- SETTINGS_001 to SETTINGS_012 check the languages, the odds formats and Show video.
+- API_017 and API_018 check the stakes that the server sends.
+- `test-data/game-rules.json` holds the expected stakes and RTP values, for each environment. `SINGLE_MIN_STAKE`, `SINGLE_MAX_STAKE` and `SINGLE_DEFAULT_STAKE` replace the general stakes for one run.
+- `test-data/single-game-guide.json` holds the texts of the guide.
+- Self-checks FRAMEWORK_022 to FRAMEWORK_025.
+- Ten more languages, 20 in all: Turkish, Serbian, French (Belgium), Dutch (Belgium), French (Morocco), Slovak, Finnish, Swedish, French (France) and Portuguese (Brazil).
+- Steps name the values that were used, such as the player, the event, the price and the stakes, so that a QA can repeat a failed test by hand. Use `note()` for a value that a test chooses itself.
+
+### Changed
+
+- SINGLE_008 also needs an error message when the session is unknown.
+
+### Known issues, seen on QA2 on 2026-12-30
+
+- GUIDE_008 fails: if a new player goes on before the prices are shown, the guide jumps from tip 2 to tip 6.
+- SINGLE_008 fails: an unknown session shows no message, only a game that cannot be used.
+- LANG_001 and LANG_002 fail in French (France) and Portuguese (Brazil): the whole lobby stays in English. LANG_001 also fails in Dutch: `MONEY LINE`.
+- LANG_003 fails in Slovak and Swedish (no currency), and in French (France) and Portuguese (Brazil) (`.` as the decimal sign).
+- LANG_005 fails in Finnish: the title of the bet slip lies under a button.
+- SETTINGS_004 fails: decimal odds are shown as an amount, `$1.91`.
+- SETTINGS_011 fails: the odds format is not kept after the page is loaded again.
+- RULES_011 fails: NBA Re-play lists "NBA Re-Play Total Points" twice, with an RTP of 94.34 % and 84.75 %.
+- API_018 fails: the smallest stake (0.01) and the default stake (0.10) cannot be divided by the stake divisor (1.00). This explains SINGLE_011.
+
+## 0.10.0 - 2026-12-30
+
+### Added
+
+- `LANGUAGES` runs every test once in each chosen language. There were ten at first, in `test-data/languages.json`. Run profiles accept `languages`.
+- LANG_001 to LANG_005 and API_015 check the lobby in each language. LANG_006 to LANG_010 and API_016 check a single game.
+- Page objects name their steps and items, so that a failed test shows what was done.
+- Reports are called **Inspired Test Runner** and show when the run started.
+- Self-checks FRAMEWORK_018 to FRAMEWORK_021.
+
+### Changed
+
+- Tests find buttons and messages in the chosen language, and read amounts in its format.
+- TILE_001 and TILE_004 compare agreed English names, so they are skipped in other languages.
+- `SINGLE_LANGUAGE` is gone. Use `LANGUAGES`.
+
+### Known issues, seen on QA2 on 2026-12-30
+
+- A single game always loads English wording. LANG_006, LANG_007, LANG_008 and API_016 fail in `es-ES` and `el-GR`.
+- In `es-ES`, the lobby balance has no currency sign (LANG_003), and the bet slip title runs under the buttons (LANG_005).
+- In `el-GR`, the lobby still shows "LIVE", "Over" and "Under" (LANG_001).
+- MENU_001 fails: seven needed sub games are down or blocked.
+- API_004 fails: an amount below zero gives 500 instead of 400.
+- API_008 and GAME_011 failed once and then passed four times. The live connection to QA2 is sometimes lost.
+
+## 0.9.0 - 2026-12-30
+
+### Added
+
+- Single Game Launch, through the Virgo wallet, for `qa1`, `qa2`, `dev1` and `dev2`.
+- SINGLE_001 to SINGLE_011 and API_010 to API_014, in `tests/single`.
+- `MULTI_GAME_URL` and `SINGLE_GAME_URL` open a full game URL instead of creating one.
+- `SHARED_BROWSER=1` runs parallel tests as tabs of one browser. Run profiles accept `tabs`, up to 3.
+- `src/utils/api-contracts.ts` describes each call, so that results name missing and wrong parameters.
+- Recorded calls include headers, status text, timing and size. Results list the pages opened, and where console errors came from.
+- MENU_001 and SINGLE_002 record whether each game's video is Streaming or Canned Contents.
+- Commands `test:multi` and `test:single`, and self-checks FRAMEWORK_013 to FRAMEWORK_017.
+
+### Changed
+
+- `test:games` includes the single game tests.
+- Tests in one file can run at the same time.
+- The browser is hidden unless `--headed` is used. The configuration always showed it, which made **Show the browser** in the Test Runner app useless.
+- The summary keeps the application details of each launch type.
+- `src/utils/global-setup.ts` replaces `clean-allure-results.ts`.
+
+### Known issues
+
+- SINGLE_011 fails: the stake that the slip suggests is refused with `NON_COMPLIANT_BET_SETTLEMENT`.
+- API_014 fails: the bet history is requested with `playerUid=undefined`, and a WebSocket address contains `gameid-undefined`.
+- With an unknown session, a single game shows no message. SINGLE_008 checks only that no balance is shown.
+
 ## 0.8.0 - 2026-12-30
 
 ### Added

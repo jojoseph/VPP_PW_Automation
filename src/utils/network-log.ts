@@ -1,8 +1,13 @@
 import type { BrowserContext, Page, Request, WebSocket } from '@playwright/test';
+import { checkParams, findContract, launchValues } from './api-contracts';
+import type { LaunchType } from './launch-type';
 
 /** One call that the browser made, as a developer would see it in the Network tab. */
 export interface NetworkCall {
   kind: 'HTTP' | 'WebSocket';
+  /** What the call is for, if it is known. */
+  name?: string;
+  about?: string;
   /** GET or POST, or the name of the WebSocket message. */
   method: string;
   /** The address without its parameters. */
@@ -10,8 +15,15 @@ export interface NetworkCall {
   params: Record<string, string>;
   request?: string;
   status?: number;
+  statusText?: string;
   response?: string;
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
   ms?: number;
+  /** Milliseconds of each part, as in the Timing tab. */
+  timing?: { connect: number; wait: number; download: number };
+  /** Characters in the answer. */
+  size?: number;
   /** Seconds since the test started. */
   at: number;
   /** Plain reasons why this call may be wrong. */
@@ -22,6 +34,8 @@ export interface NetworkLog {
   calls: NetworkCall[];
   /** Errors in the browser's console. */
   console: string[];
+  /** Every address that a page of the test opened. The last one is where it ended. */
+  pages: string[];
   /** Calls that were left out, because there were too many. */
   leftOut: number;
 }
@@ -29,13 +43,14 @@ export interface NetworkLog {
 const bodyLimit = 6_000;
 const callLimit = 200;
 const slow = 5_000;
-const secretName = /token|secret|password|authorization/i;
+const secretName = /token|secret|password|authorization|cookie|session/i;
 const uuid = /\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi;
 
 /** Hides tokens, and keeps everything else readable. */
 export function hideSecrets(text: string): string {
   return text
     .replace(uuid, '[hidden]')
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '[hidden]')
     .replace(
       /((?:token|secret|password)\w*\\*["']?\s*[=:]\s*\\*["']?)(?!\[hidden)[^\s"'\\&,}\]]+/gi,
       '$1[hidden]',
@@ -53,18 +68,35 @@ function readable(text: string): string {
   }
 }
 
-export function describeAddress(address: string): Pick<NetworkCall, 'url' | 'params' | 'problems'> {
+const hideHeaders = (headers: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(headers).map(([name, value]) => [
+      name,
+      secretName.test(name) ? '[hidden]' : hideSecrets(value).slice(0, 500),
+    ]),
+  );
+
+export function describeAddress(
+  address: string,
+  launch?: LaunchType,
+  launched?: Record<string, string>,
+): Pick<NetworkCall, 'name' | 'about' | 'url' | 'params' | 'problems'> {
   const url = new URL(address);
+  const contract = findContract(url.pathname, launch);
   const params: Record<string, string> = {};
-  const problems: string[] = [];
+  const problems = checkParams(url.searchParams, contract, launched);
   for (const [name, value] of url.searchParams) {
     params[name] = secretName.test(name) && value ? '[hidden]' : hideSecrets(value);
-    if (!value) problems.push(`The parameter "${name}" is empty`);
-    if (/^(undefined|null|NaN)$/.test(value)) problems.push(`The parameter "${name}" is ${value}`);
   }
   const wrong = /\b(undefined|NaN|\[object)\b/.exec(url.pathname);
   if (wrong) problems.push(`The address contains "${wrong[1]}"`);
-  return { url: hideSecrets(url.origin + url.pathname), params, problems };
+  return {
+    name: contract?.name,
+    about: contract?.about,
+    url: hideSecrets(url.origin + url.pathname),
+    params,
+    problems,
+  };
 }
 
 /** Reads the messages in a WebSocket frame. The game uses JSON-RPC inside SockJS. */
@@ -83,11 +115,16 @@ export function readFrame(
 
 /** Records the API calls of a test. Pictures, styles and video are kept only when they fail. */
 export class NetworkRecorder {
-  readonly log: NetworkLog = { calls: [], console: [], leftOut: 0 };
+  readonly log: NetworkLog = { calls: [], console: [], pages: [], leftOut: 0 };
   private readonly start = Date.now();
   private readonly pending = new Set<Promise<void>>();
 
-  constructor(context: BrowserContext) {
+  private launched: Record<string, string> = {};
+
+  constructor(
+    context: BrowserContext,
+    private readonly launch?: LaunchType,
+  ) {
     context.on('page', (page) => this.watch(page));
     context.on('requestfinished', (request) => this.track(this.finished(request)));
     context.on('requestfailed', (request) => {
@@ -98,11 +135,17 @@ export class NetworkRecorder {
     });
   }
 
+  /** Later calls must have the values of this launch URL. */
+  expectLaunch(url: URL): void {
+    this.launched = launchValues(url);
+  }
+
   /** Adds a call that a test made itself. A wrong answer may be what the test wants. */
   record(call: Omit<NetworkCall, 'kind' | 'at' | 'response'>, response: string): void {
     const at = (Date.now() - this.start - (call.ms ?? 0)) / 1000;
     const failed = call.status! >= 400 && `The server answered ${call.status}`;
-    this.add({ ...call, kind: 'HTTP', at, response: readable(response) }, failed);
+    const responseHeaders = hideHeaders(call.responseHeaders ?? {});
+    this.add({ ...call, kind: 'HTTP', at, responseHeaders, response: readable(response) }, failed);
   }
 
   /** Waits for the last answers. */
@@ -117,10 +160,19 @@ export class NetworkRecorder {
 
   private watch(page: Page): void {
     page.on('console', (message) => {
-      if (message.type() === 'error') this.note(message.text());
+      if (message.type() !== 'error') return;
+      const { url, lineNumber } = message.location();
+      this.note(message.text() + (url && `\n  at ${url.split(/[?#]/)[0]}:${lineNumber + 1}`));
     });
     page.on('pageerror', (error) => this.note(`Script error: ${error.message}`));
     page.on('websocket', (socket) => this.listen(socket));
+    page.on('framenavigated', (frame) => {
+      const address = frame.url();
+      if (frame !== page.mainFrame() || !address.startsWith('http')) return;
+      const { url, params } = describeAddress(address);
+      const query = Object.entries(params).map(([name, value]) => `${name}=${value}`);
+      this.log.pages.push([url, query.join('&')].filter(Boolean).join('?'));
+    });
   }
 
   private note(text: string): void {
@@ -140,7 +192,7 @@ export class NetworkRecorder {
     return {
       kind: 'HTTP',
       method: request.method(),
-      ...describeAddress(request.url()),
+      ...describeAddress(request.url(), this.launch, this.launched),
       request: body ? readable(body) : undefined,
       at: (Date.now() - this.start) / 1000,
     };
@@ -152,30 +204,55 @@ export class NetworkRecorder {
     if (!response) return;
     const status = response.status();
     const isApi =
-      ['xhr', 'fetch'].includes(request.resourceType()) && !/\.(m3u8|ts|mp4|svg)$/.test(call.url);
+      (['xhr', 'fetch'].includes(request.resourceType()) &&
+        !/\.(m3u8|ts|mp4|svg)$/.test(call.url)) ||
+      call.name === 'Launch check';
     if (!isApi && status < 400) return;
-    const ms = Math.max(0, Math.round(request.timing().responseEnd));
-    const text = await response.text().catch(() => '');
+    const timing = request.timing();
+    const ms = Math.max(0, Math.round(timing.responseEnd));
+    const [text, sent, received] = await Promise.all([
+      response.text().catch(() => ''),
+      request.allHeaders().catch(() => request.headers()),
+      response.allHeaders().catch(() => response.headers()),
+    ]);
+    const part = (from: number, to: number) => (from < 0 ? 0 : Math.max(0, Math.round(to - from)));
     call.at = Math.max(0, call.at - ms / 1000);
     this.add(
-      { ...call, status, ms, response: text ? readable(text) : undefined },
+      {
+        ...call,
+        status,
+        statusText: response.statusText(),
+        ms,
+        timing: {
+          connect: part(timing.domainLookupStart, timing.connectEnd),
+          wait: part(timing.requestStart, timing.responseStart),
+          download: part(timing.responseStart, timing.responseEnd),
+        },
+        size: text.length,
+        requestHeaders: hideHeaders(sent),
+        responseHeaders: hideHeaders(received),
+        response: text ? readable(text) : undefined,
+      },
       status >= 400 && `The server answered ${status} ${response.statusText()}`.trim(),
       ms > slow && `Slow: ${(ms / 1000).toFixed(1)} seconds`,
     );
   }
 
   private listen(socket: WebSocket): void {
-    const { url, params, problems } = describeAddress(socket.url());
+    const { url, params, problems, name, about } = describeAddress(socket.url(), this.launch);
     if (problems.length) {
       const at = (Date.now() - this.start) / 1000;
-      this.add({ kind: 'WebSocket', method: 'Connect', url, params, at, problems });
+      this.add({ kind: 'WebSocket', name, about, method: 'Connect', url, params, at, problems });
     }
     const waiting: { id: number; call: NetworkCall; sent: number }[] = [];
     socket.on('framesent', ({ payload }) => {
       for (const { id, method, ...rest } of readFrame(String(payload))) {
         if (!method) continue;
+        const contract = findContract(method);
         const call: NetworkCall = {
           kind: 'WebSocket',
+          name: contract?.name,
+          about: contract?.about,
           method,
           url,
           params: {},
@@ -194,7 +271,7 @@ export class NetworkRecorder {
         const [{ call, sent }] = waiting.splice(index, 1);
         call.ms = Date.now() - sent;
         call.response = readable(JSON.stringify(error ?? result ?? null));
-        if (error) call.problems.push('The server answered with an error');
+        if (error) call.problems.push(`The server answered with an error: ${describeError(error)}`);
         if (call.ms > slow) call.problems.push(`Slow: ${(call.ms / 1000).toFixed(1)} seconds`);
       }
     });
@@ -208,15 +285,25 @@ export class NetworkRecorder {
   }
 }
 
+/** The code, name and explanation of a JSON-RPC error. */
+function describeError(error: unknown): string {
+  const { code, message, data } = Object(error) as Record<string, unknown>;
+  const { description, detailMessage } = Object(data) as Record<string, unknown>;
+  return (
+    hideSecrets([code, message, detailMessage, description].filter(Boolean).join(', ')) ||
+    'no reason given'
+  );
+}
+
 /** A plain text version, for the Playwright and Allure reports. */
-export function describeLog({ calls, console: errors }: NetworkLog): string {
+export function describeLog({ calls, console: errors, pages }: NetworkLog): string {
   const wrong = calls.filter((call) => call.problems.length);
   const list = (values: Record<string, string>) =>
     Object.entries(values).map(([name, value]) => `    ${name} = ${value || '(empty)'}`);
   const show = (call: NetworkCall) =>
     [
-      `${call.kind} ${call.method} ${call.url}`,
-      `  Result: ${call.status ?? (call.response ? 'answered' : 'no answer seen')}${call.ms === undefined ? '' : `, ${call.ms} ms`}`,
+      `${call.name ? `${call.name}: ` : ''}${call.kind} ${call.method} ${call.url}`,
+      `  Result: ${call.status ?? (call.response ? 'answered' : 'no answer seen')}${call.statusText ? ` ${call.statusText}` : ''}${call.ms === undefined ? '' : `, ${call.ms} ms`}`,
       ...call.problems.map((problem) => `  PROBLEM: ${problem}`),
       ...(Object.keys(call.params).length ? ['  Parameters:', ...list(call.params)] : []),
       ...(call.request ? [`  Request: ${call.request}`] : []),
@@ -224,6 +311,7 @@ export function describeLog({ calls, console: errors }: NetworkLog): string {
     ].join('\n');
   return [
     `${calls.length} API calls, ${wrong.length} with a possible problem, ${errors.length} console errors`,
+    ...(pages.length ? ['PAGES OPENED', ...pages] : []),
     ...(errors.length ? ['CONSOLE ERRORS', ...errors] : []),
     ...(wrong.length ? ['POSSIBLE PROBLEMS', ...wrong.map(show)] : []),
     'ALL CALLS',

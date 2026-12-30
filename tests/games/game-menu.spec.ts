@@ -8,6 +8,7 @@ import {
   type GameState,
 } from '../../src/utils/expected-games';
 import { requireEnv } from '../../src/utils/env';
+import { readVideo, type VideoKind } from '../../src/utils/video';
 import { player } from '../../test-data/player';
 
 const needed = expectedGames(requireEnv('TEST_ENV'));
@@ -38,13 +39,14 @@ async function twoRunningGames(
 test(
   'MENU_001: every needed game and sub game is running',
   { tag: ['@games', '@smoke', '@positive', '@AC-01'] },
-  async ({ lobby, launchUrl }, testInfo) => {
-    test.setTimeout(300_000);
+  async ({ page, lobby, launchUrl }, testInfo) => {
+    test.setTimeout(450_000);
     const { offered, server } = await openLobby(lobby, launchUrl);
     const ids = [...offered.values()].flat().map((sub) => sub.gameUid);
     const feeds = await lobby.readFeeds(server, ids);
 
     const states = new Map<string, GameState>();
+    const videos = new Map<string, VideoKind>();
     const games = [...offered];
     for (const [position, [category, subs]] of games.entries()) {
       for (const [index, sub] of subs.entries()) {
@@ -60,11 +62,12 @@ test(
           const selected = subs.length === 1 || (await lobby.openSubGame(index, timeout));
           const opened = selected && (await lobby.showsEvents(sub.gameUid, timeout));
           states.set(sub.gameUid, opened ? 'running' : hasEvents ? 'blocked' : 'down');
+          if (opened) videos.set(sub.gameUid, await readVideo(page, 5_000));
         });
       }
     }
 
-    const status = listStatus(needed, offered, states);
+    const status = listStatus(needed, offered, states, videos);
     await testInfo.attach('game-status', {
       body: JSON.stringify(status),
       contentType: 'application/json',
@@ -192,7 +195,7 @@ for (const { id, title, answer } of faults) {
 
       await lobby.openGame(working);
       await expect.poll(() => lobby.selectedGame()).toBe(working);
-      await expect(lobby.events.first()).toBeVisible();
+      await expect(lobby.events.first().describe('the first event')).toBeVisible();
       expect(await lobby.findCrash()).toBe('');
       // The player does not see these, so they are recorded and do not fail the test.
       for (const description of lobby.scriptErrors) {

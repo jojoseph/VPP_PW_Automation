@@ -1,0 +1,164 @@
+{
+  "default": {
+    "stakes": {
+      "min": 0.01,
+      "max": 100,
+      "default": 0.1
+    },
+    "games": [
+      {
+        "name": "V-Play NFL",
+        "markets": [
+          {
+            "name": "V-Play NFL Total Points",
+            "rtp": 94.34
+          },
+          {
+            "name": "V-Play NFL Spread",
+            "rtp": 94.34
+          },
+          {
+            "name": "V-Play NFL Money Line",
+            "rtp": 90.91
+          },
+          {
+            "name": "V-Play NFL Money Line Total Points O/U",
+            "rtp": 90.91
+          },
+          {
+            "name": "V-Play NFL Spread Total Points",
+            "rtp": 90.91
+          },
+          {
+            "name": "V-Play NFL Total Points Group",
+            "rtp": 86.21
+          },
+          {
+            "name": "V-Play NFL Winning Margin",
+            "rtp": 83.33
+          }
+        ]
+      },
+      {
+        "name": "V-Play NHL",
+        "markets": [
+          {
+            "name": "V-Play NHL Money Line",
+            "rtp": 96.15
+          },
+          {
+            "name": "V-Play NHL Spread",
+            "rtp": 96.15
+          },
+          {
+            "name": "V-Play NHL Correct Score",
+            "rtp": 85
+          },
+          {
+            "name": "V-Play NHL Winning Margin",
+            "rtp": 91.74
+          },
+          {
+            "name": "V-Play NHL Total POINTS O/U 5.5",
+            "rtp": 96.15
+          },
+          {
+            "name": "V-Play NHL First Period Money Line",
+            "rtp": 95.24
+          }
+        ]
+      },
+      {
+        "name": "V-Play Soccer",
+        "markets": [
+          {
+            "name": "Same Game Parlay",
+            "rtp": 85
+          },
+          {
+            "name": "Match Result",
+            "rtp": 92
+          },
+          {
+            "name": "Over/Under 1.5",
+            "rtp": 92.5
+          },
+          {
+            "name": "Over/Under 2.5",
+            "rtp": 92.5
+          },
+          {
+            "name": "Both Teams Score",
+            "rtp": 92.5
+          },
+          {
+            "name": "Correct Score",
+            "rtp": 85
+          },
+          {
+            "name": "Double Chance",
+            "rtp": 89
+          }
+        ]
+      },
+      {
+        "name": "NBA Re-play",
+        "markets": [
+          {
+            "name": "NBA Re-Play Total Points",
+            "rtp": 94.34
+          },
+          {
+            "name": "NBA Re-Play Spread",
+            "rtp": 94.34
+          },
+          {
+            "name": "NBA Re-Play Money Line",
+            "rtp": 94.34
+          },
+          {
+            "name": "NBA Re-Play Spread & Total Points",
+            "rtp": 84.75
+          },
+          {
+            "name": "NBA Re-Play Total Points",
+            "rtp": 84.75
+          },
+          {
+            "name": "NBA Re-Play Total Points Group",
+            "rtp": 84.75
+          },
+          {
+            "name": "NBA Re-Play Winning Margin",
+            "rtp": 84.75
+          }
+        ]
+      },
+      {
+        "name": "V-Play Horses",
+        "markets": [
+          {
+            "name": "Win",
+            "rtp": 85
+          },
+          {
+            "name": "Place",
+            "rtp": 85
+          },
+          {
+            "name": "Show",
+            "rtp": 85
+          },
+          {
+            "name": "Exacta",
+            "rtp": 85
+          },
+          {
+            "name": "Trifecta",
+            "rtp": 85
+          }
+        ]
+      }
+    ]
+  }
+}

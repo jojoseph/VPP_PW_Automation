@@ -18,7 +18,9 @@ Copy-Item .env.example .env   # first time only: this replaces an existing .env
 | ---------------------------------------- | --------------------------------------------------- |
 | `npm test`                               | Everything                                          |
 | `npm run test:framework`                 | Framework self-checks                               |
-| `npm run test:games`                     | All game launch tests                               |
+| `npm run test:games`                     | All game tests, both launch types                   |
+| `npm run test:multi`                     | Multi Game Launch tests                             |
+| `npm run test:single`                    | Single Game Launch tests                            |
 | `npm run test:negative`                  | Negative tests                                      |
 | `npx playwright test --grep "GAME_001:"` | One test                                            |
 | `npx playwright test --grep "@AC-05"`    | Tests for one acceptance criterion                  |
@@ -28,11 +30,56 @@ Copy-Item .env.example .env   # first time only: this replaces an existing .env
 
 Add `--headed` to a `npx playwright test` command to watch the browser.
 
+### Several tests in one browser
+
+```powershell
+$env:SHARED_BROWSER = '1'
+npx playwright test tests/single --workers=3
+Remove-Item Env:SHARED_BROWSER
+```
+
+Each test gets its own tab and player. Use at most three tabs, or two browsers without `SHARED_BROWSER`.
+
+### Expected stakes and RTP
+
+`test-data/game-rules.json` holds the values that GAME RULES of a single game must show:
+
+- `stakes` applies to every market. A market can have its own `min`, `max` or `default`.
+- `games` lists each game with its markets and their `rtp`.
+- `default` is used for every environment. Add a list under a name such as `dev1` if that environment differs.
+
+`SINGLE_MIN_STAKE`, `SINGLE_MAX_STAKE` and `SINGLE_DEFAULT_STAKE` replace the general stakes for one run.
+
+### Languages
+
+```powershell
+$env:LANGUAGES = 'es-ES,el-GR'
+npx playwright test localization
+Remove-Item Env:LANGUAGES
+```
+
+Every test runs once in each language. Without `LANGUAGES`, the lobby opens in `en-GB` and a single game in `en-US`. `localization` selects LANG_001 to LANG_010, API_015 and API_016. Leave it out to run all tests.
+
+To add a language, add it to `test-data/languages.json`, and add its words to `test-data/wording.json`. Tests find buttons and messages by those words, or by the English ones if the game is not translated. `test-data/english-texts.json` lists English words that must not appear in another language.
+
 ## How launching works
 
-Each test opens the behaviour proxy, adds the player if missing, and generates a new launch URL. A URL works only once.
+The folder of a test decides how it launches the game.
 
-To use another player or proxy, set the values listed in `.env.example` in your `.env` file.
+| Launch type        | Tests in                                 | Launch page                            | Game                                |
+| ------------------ | ---------------------------------------- | -------------------------------------- | ----------------------------------- |
+| Multi Game Launch  | `tests/games`, `tests/api`               | Behaviour proxy. A URL works only once | A lobby with games and sub games    |
+| Single Game Launch | `tests/single/games`, `tests/single/api` | Virgo wallet. A session can be reused  | One game on each tile, no sub games |
+
+The test adds the player if missing, and then creates the launch URL. For a single game it also corrects the wallet's **Base URL** if it does not belong to the environment. Everyone on that environment shares that setting.
+
+To use another player or launch page, set the values listed in `.env.example` in your `.env` file. `MULTI_GAME_URL` and `SINGLE_GAME_URL` skip the launch page and open a full game URL.
+
+To add another way to launch, add it to `src/utils/launch.ts`.
+
+## What a result records
+
+Every test that imports `test` from `src/fixtures/test.ts` records its API calls, WebSocket messages, console errors and pages. Tokens and sessions are hidden. `src/utils/api-contracts.ts` lists the parameters that each call needs, so missing and wrong ones are named.
 
 Reports and traces contain used launch URLs, so share them with care.
 

@@ -1,5 +1,8 @@
 import { expect, type FrameLocator, type Locator, type Page } from '@playwright/test';
 import { expectedMenu, type LobbyConfig } from '../utils/game-config';
+import { isEnglish } from '../utils/language';
+import { findCutText, readLines } from '../utils/screen-text';
+import { step } from '../utils/step';
 
 export interface MenuItem {
   category: string;
@@ -21,11 +24,14 @@ export class GameLobbyPage {
   private readonly severed: Locator;
   private readonly app: FrameLocator;
 
-  constructor(private readonly page: Page) {
+  constructor(
+    private readonly page: Page,
+    private readonly language: string,
+  ) {
     this.app = page.frameLocator('#appIframe');
     // The app has no roles or test IDs here, and its class names are generated.
-    this.events = this.app.locator('[id^="gameEventTab_"]');
-    this.gameTabs = this.app.locator('[id^="gameCategoryTab_"]');
+    this.events = this.app.locator('[id^="gameEventTab_"]').describe('the events');
+    this.gameTabs = this.app.locator('[id^="gameCategoryTab_"]').describe('the game tiles');
     this.subGameTabs = this.app.locator(
       '#gameSubTabContainer > :is([id^="gamesubTab_"], :has(> [id$="_card"]))',
     );
@@ -35,20 +41,44 @@ export class GameLobbyPage {
     });
     page.on('pageerror', (error) => this.scriptErrors.push(error.message));
     this.severed = page.getByText('your connection to this game has been severed');
-    this.serverError = this.app.getByText('Internal Server Error');
+    this.serverError = this.app
+      .getByText('Internal Server Error')
+      .describe('the server error page');
     // The error box is a second iframe inside the app's iframe.
     this.sessionError = this.app
       .frameLocator('iframe[srcdoc]')
-      .getByRole('heading', { name: 'An Error has occurred' });
+      .getByRole('heading', { name: 'An Error has occurred' })
+      .describe('the error box');
   }
 
   /** Pass an empty symbol when the balance should have no currency symbol. */
   balance(symbol: string): Locator {
+    const sign = RegExp.escape(symbol);
+    // Other languages can write 1.234,50 £. LANG_003 checks the format.
+    const amount = isEnglish(this.language)
+      ? `${sign}\\s*[\\d,]+\\.\\d{2}`
+      : `(?:${sign})?\\s*[\\d.,\\s]*\\d[.,]\\d{2}\\s*(?:${sign})?`;
     return this.app
-      .getByText(new RegExp(`^\\s*${RegExp.escape(symbol)}\\s*[\\d,]+\\.\\d{2}\\s*$`))
-      .first();
+      .getByText(new RegExp(`^\\s*${amount}\\s*$`))
+      .first()
+      .describe('the balance');
   }
 
+  /** The lines of text on the screen. */
+  async readTexts(): Promise<string[]> {
+    return readLines(this.app.locator('body'));
+  }
+
+  /** The slip has its own part of the page once it holds a bet. */
+  async readSlipTexts(): Promise<string[]> {
+    return readLines(this.app.locator('#betslipModalContainer'));
+  }
+
+  async findCutTexts(): Promise<string[]> {
+    return findCutText(this.app.locator('body'), '#help_button, #settings_button');
+  }
+
+  @step('Open the launch link')
   async launch(url: URL): Promise<void> {
     // The "load" event can take over 20 seconds, so tests wait for visible content instead.
     await this.page.goto(url.href, { waitUntil: 'domcontentloaded' });
@@ -87,6 +117,7 @@ export class GameLobbyPage {
     );
   }
 
+  @step('Open the game {0}')
   async openGame(category: string): Promise<void> {
     // The lobby ignores a second click within about 0.3 seconds, and shows no sign when it is ready.
     await this.page.waitForTimeout(500);
@@ -117,7 +148,7 @@ export class GameLobbyPage {
   /** Whether the open game shows events of this sub game, and not those of another one. */
   async showsEvents(id: string, timeout: number): Promise<boolean> {
     try {
-      await expect(this.events.first()).toBeVisible({ timeout });
+      await expect(this.events.first().describe('the first event')).toBeVisible({ timeout });
       return this.requested.has(id);
     } catch {
       return false;
@@ -125,6 +156,7 @@ export class GameLobbyPage {
   }
 
   /** Opens one sub game of the open game. Returns false if its tab cannot be selected. */
+  @step((index: number) => `Open sub game ${index + 1} from the left`)
   async openSubGame(index: number, timeout: number): Promise<boolean> {
     const tab = this.subGameTabs.nth(index);
     try {

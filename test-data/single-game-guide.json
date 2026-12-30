@@ -1,0 +1,32 @@
+{
+  "notice": {
+    "title": "Virtual Sports Notice",
+    "text": "This is a Virtual Sports event and not a live sporting event. Any highlights, archive footage, or video content displayed are used solely to illustrate the event and do not influence the result. The outcome is random and determined independently before the video is presented."
+  },
+  "steps": [
+    {
+      "title": "Select a game",
+      "text": "Select the game you would like to play."
+    },
+    {
+      "title": "Select a Draw Time",
+      "text": "Select a Draw Time for the game. Remember to allow time for bet selection."
+    },
+    {
+      "title": "Select your bet",
+      "text": "Select the type of bet you want to place."
+    },
+    {
+      "title": "See all bets",
+      "text": "Some bet types are not immediately visible. Press to view all bet types."
+    },
+    {
+      "title": "Review your betslip",
+      "text": "Your bet selections will appear on your betslip. When you are in the betslip, you can make changes to your selections. Once your bet selection is complete, you must submit your choices to complete the betting process."
+    },
+    {
+      "title": "Track your history",
+      "text": "View past bets here."
+    }
+  ]
+}

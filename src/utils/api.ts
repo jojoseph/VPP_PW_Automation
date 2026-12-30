@@ -12,7 +12,18 @@ export async function callApi(
   const response: APIResponse = await page.request.fetch(address, { method });
   const ms = Date.now() - start;
   const text = await response.text();
-  network.record({ ...describeAddress(address), method, status: response.status(), ms }, text);
+  network.record(
+    {
+      ...describeAddress(address),
+      method,
+      status: response.status(),
+      statusText: response.statusText(),
+      size: text.length,
+      responseHeaders: response.headers(),
+      ms,
+    },
+    text,
+  );
   let body: unknown = text;
   try {
     body = JSON.parse(text);

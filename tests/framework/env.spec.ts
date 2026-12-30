@@ -5,7 +5,9 @@ import { getEnvironment, requireEnv } from '../../src/utils/env';
 test('FRAMEWORK_002: a known environment is loaded', () => {
   expect(Object.keys(environments)).not.toHaveLength(0);
   for (const name of Object.keys(environments)) {
-    expect(getEnvironment(name).launcherUrl, name).toMatch(/^https?:\/\//);
+    for (const url of Object.values(getEnvironment(name))) {
+      expect(url, name).toMatch(/^https?:\/\//);
+    }
   }
 });
 

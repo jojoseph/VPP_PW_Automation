@@ -1,6 +1,6 @@
 // Fails if the framework contains an AI package, service address or API key name.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const packages =
   /"(?:node_modules\/)?(?:@anthropic-ai\/|@google\/gen|@langchain\/|@ai-sdk\/|@openrouter\/|@mistralai\/|openai"|ai"|ollama"|langchain"|cohere-ai"|groq-sdk"|llamaindex")/i;
@@ -10,7 +10,8 @@ const services =
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
   .filter((file) => /\.(ts|mjs|js|json|ya?ml|example)$/.test(file))
-  .filter((file) => file !== 'scripts/check-no-ai.mjs');
+  // Git still lists a deleted file until the change is committed.
+  .filter((file) => file !== 'scripts/check-no-ai.mjs' && existsSync(file));
 
 const problems = files.flatMap((file) =>
   readFileSync(file, 'utf8')

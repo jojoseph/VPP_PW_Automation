@@ -1,24 +1,22 @@
 export interface Environment {
-  /** Behaviour proxy page, which creates players and launch URLs. */
+  /** Multi Game Launch: the behaviour proxy page, which creates players and launch URLs. */
   launcherUrl: string;
+  /** Single Game Launch: the wallet page, which does the same for one game. */
+  walletUrl: string;
+  /** Single Game Launch: the address that the wallet puts in front of every launch URL. */
+  gameBaseUrl: string;
 }
 
-/** Non-secret settings only. */
+const environment = (name: string): Environment => ({
+  launcherUrl: `http://vpp-coredev-${name}-behaviour-proxy.inseincvirtuals.com/proxy/static/index.html`,
+  walletUrl: `https://vpp-cms-${name}.inseincvirtuals.com/virgo-wallet/`,
+  gameBaseUrl: `https://vpp-cms-${name}.inseincvirtuals.com/launch/igp/ogs`,
+});
+
+/** Non-secret settings only. An environment with other addresses can list them in full. */
 export const environments: Record<string, Environment> = {
-  qa1: {
-    launcherUrl:
-      'http://vpp-coredev-qa1-behaviour-proxy.inseincvirtuals.com/proxy/static/index.html',
-  },
-  qa2: {
-    launcherUrl:
-      'http://vpp-coredev-qa2-behaviour-proxy.inseincvirtuals.com/proxy/static/index.html',
-  },
-  dev1: {
-    launcherUrl:
-      'http://vpp-coredev-dev1-behaviour-proxy.inseincvirtuals.com/proxy/static/index.html',
-  },
-  dev2: {
-    launcherUrl:
-      'http://vpp-coredev-dev2-behaviour-proxy.inseincvirtuals.com/proxy/static/index.html',
-  },
+  qa1: environment('qa1'),
+  qa2: environment('qa2'),
+  dev1: environment('dev1'),
+  dev2: environment('dev2'),
 };

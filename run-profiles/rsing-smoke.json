@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "RSING Smoke",
+  "tests": {
+    "ids": [
+      "GAME_001",
+      "GAME_002",
+      "GAME_006"
+    ]
+  },
+  "settings": {
+    "browsers": 1,
+    "retries": 1,
+    "environment": "qa2"
+  }
+}

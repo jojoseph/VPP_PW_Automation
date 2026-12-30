@@ -6,7 +6,9 @@ const tests = [
   { id: 'A_001', title: 'opens', file: 'games/a.spec.ts', criterion: 'AC-01', tags: [] },
   { id: 'A_002', title: 'closes', file: 'games/a.spec.ts', criterion: 'AC-01', tags: [] },
 ];
-const environments = { qa: { launcherUrl: 'http://qa.example/start' } };
+const environments = {
+  qa: { launcherUrl: 'http://qa.example/start', walletUrl: 'https://wallet.example/' },
+};
 const read = (settings: object, ids: unknown = ['A_002']) =>
   readProfile({ version: 1, tests: { ids }, settings }, tests, environments);
 
@@ -17,6 +19,12 @@ test('FRAMEWORK_008: a run profile becomes a Playwright run', () => {
     testList: ['games/a.spec.ts › A_002: closes'],
   });
   expect(read({}).args).toEqual(['--workers=1', '--retries=0']);
+  expect(read({ languages: 'es-ES,el-GR' }).env).toEqual({ LANGUAGES: 'es-ES,el-GR' });
+  // Three tabs of one browser, for a single game.
+  expect(read({ tabs: 3, singlePlayerId: 'A' })).toMatchObject({
+    env: { SHARED_BROWSER: '1', SINGLE_PLAYER_ID: 'A' },
+    args: ['--workers=3', '--retries=0'],
+  });
 });
 
 test('FRAMEWORK_009: a run profile cannot ask for anything that is not approved', () => {
@@ -25,7 +33,13 @@ test('FRAMEWORK_009: a run profile cannot ask for anything that is not approved'
     { launcherUrl: 'http://evil.example/' },
     { launcherUrl: 'http://qa.example/?launchToken=x' },
     { browsers: 3 },
+    { tabs: 4 },
+    { tabs: 2, browsers: 2 },
+    { walletUrl: 'https://evil.example/' },
+    // A full game URL holds a session, so it is never part of a profile.
+    { singleGameUrl: 'https://wallet.example/?sessionid=x' },
     { retries: 9 },
+    { languages: 'xx-XX' },
     { NODE_OPTIONS: '--import=x' },
     { playerId: 7 },
   ]) {

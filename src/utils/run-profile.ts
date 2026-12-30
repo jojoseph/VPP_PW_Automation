@@ -1,3 +1,4 @@
+import { chosenLanguages } from './language';
 import type { RegistryEntry } from './registry';
 
 /** The environment variable for each text setting. */
@@ -9,6 +10,17 @@ const variables = {
   jurisdiction: 'PLAYER_JURISDICTION',
   balanceSymbol: 'BALANCE_SYMBOL',
   appVersion: 'APP_VERSION',
+  walletUrl: 'WALLET_URL',
+  singlePlayerId: 'SINGLE_PLAYER_ID',
+  singleCurrency: 'SINGLE_CURRENCY',
+  singleCountry: 'SINGLE_COUNTRY',
+  singleGameId: 'SINGLE_GAME_ID',
+  singleOperatorId: 'SINGLE_OPERATOR_ID',
+  languages: 'LANGUAGES',
+  singleDevice: 'SINGLE_DEVICE',
+  singleMinStake: 'SINGLE_MIN_STAKE',
+  singleMaxStake: 'SINGLE_MAX_STAKE',
+  singleDefaultStake: 'SINGLE_DEFAULT_STAKE',
 } as const;
 
 export interface ProfileRun {
@@ -28,7 +40,7 @@ export function checkProfileName(name: string): void {
 export function readProfile(
   profile: unknown,
   tests: RegistryEntry[],
-  environments: Record<string, { launcherUrl: string }>,
+  environments: Record<string, { launcherUrl: string; walletUrl: string }>,
 ): ProfileRun {
   const { version, tests: chosen, settings = {} } = Object(profile);
   if (version !== 1) throw new Error('This profile has an unknown version.');
@@ -40,7 +52,7 @@ export function readProfile(
   if (missing.length) throw new Error(`Tests not found: ${missing.slice(0, 10).join(', ')}`);
 
   const env: Record<string, string> = {};
-  const numbers = { browsers: 1, retries: 0 };
+  const numbers = { browsers: 1, tabs: 1, retries: 0 };
   for (const [name, value] of Object.entries(settings)) {
     if (Object.hasOwn(numbers, name) && Number.isInteger(value)) {
       numbers[name as keyof typeof numbers] = value as number;
@@ -51,21 +63,30 @@ export function readProfile(
     }
   }
   if (numbers.browsers < 1 || numbers.browsers > 2) throw new Error('Use one or two browsers.');
+  if (numbers.tabs < 1 || numbers.tabs > 3) throw new Error('Use at most three tabs.');
+  if (numbers.tabs > 1 && numbers.browsers > 1) throw new Error('Use tabs with one browser.');
   if (numbers.retries < 0 || numbers.retries > 2) throw new Error('Use at most two retries.');
   if (env.TEST_ENV && !Object.hasOwn(environments, env.TEST_ENV)) {
     throw new Error('The environment is not approved.');
   }
-  if (env.LAUNCHER_URL) {
-    const approved = Object.values(environments).map((item) => new URL(item.launcherUrl).origin);
-    const url = URL.canParse(env.LAUNCHER_URL) ? new URL(env.LAUNCHER_URL) : undefined;
+  for (const [name, field] of [
+    ['LAUNCHER_URL', 'launcherUrl'],
+    ['WALLET_URL', 'walletUrl'],
+  ] as const) {
+    if (!env[name]) continue;
+    const approved = Object.values(environments).map((item) => new URL(item[field]).origin);
+    const url = URL.canParse(env[name]) ? new URL(env[name]) : undefined;
     if (!url || url.username || url.search || url.hash || !approved.includes(url.origin)) {
-      throw new Error('The launcher URL is not on an approved address.');
+      throw new Error(`The setting "${field}" is not on an approved address.`);
     }
   }
 
+  chosenLanguages(env.LANGUAGES);
+  if (numbers.tabs > 1) env.SHARED_BROWSER = '1';
+
   return {
     env,
-    args: [`--workers=${numbers.browsers}`, `--retries=${numbers.retries}`],
+    args: [`--workers=${Math.max(numbers.browsers, numbers.tabs)}`, `--retries=${numbers.retries}`],
     testList: [...new Set(ids as string[])].map((id) => {
       const test = known.get(id)!;
       return `${test.file} › ${id}: ${test.title}`;

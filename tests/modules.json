@@ -4,5 +4,16 @@
   "Game tiles": "Checks the name, icon and time on each game tile, and the names of the sub games.",
   "Game bets": "Places small random bets in every running sub game, checks them under Open, and checks that wrong stakes are refused.",
   "API: Lobby": "Calls the lobby's services directly. Checks the configuration and event feeds, and the answers to wrong requests.",
-  "API: Bets": "Checks the messages behind a bet: what the app sends, and what the server answers."
+  "API: Bets": "Checks the messages behind a bet: what the app sends, and what the server answers.",
+  "Single game launch": "Opens a game through the wallet, with correct, missing and wrong launch details. Opens every tile, and shows if its video is Streaming or Canned Contents.",
+  "Single game bets": "Places small bets on every tile, and checks the confirmation, My Active Bets and the balance.",
+  "API: Single game": "Checks the calls that a single game makes: configuration, launch values, event feeds and bets.",
+  "Localization": "Opens the lobby in each chosen language. Finds text that is still in English, broken, cut off or covered, and checks the format of the balance.",
+  "API: Localization": "Checks that the lobby asks the server for the chosen language.",
+  "Single game localization": "Opens a single game in each chosen language. Finds text that is still in English, broken or cut off, and checks the format of the balance.",
+  "API: Single game localization": "Checks that a single game loads the wording of the chosen language.",
+  "Single game guide": "Reads the Virtual Sports Notice and the six tips after it, and checks Got it, X and HOW TO PLAY.",
+  "Single game rules": "Compares GAME RULES with the loaded games and with the expected stakes and RTP of every market. Checks that the bet slip keeps to the same stakes.",
+  "Single game settings": "Chooses each language and odds format, and hides and shows the video.",
+  "API: Single game limits": "Checks the stakes that the server sends to a single game."
 }

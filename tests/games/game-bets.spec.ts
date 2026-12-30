@@ -1,7 +1,8 @@
 import { test, expect } from '../../src/fixtures/test';
-import { BetSlip } from '../../src/pages/BetSlip';
+import type { BetSlip } from '../../src/pages/BetSlip';
 import type { GameLobbyPage } from '../../src/pages/GameLobbyPage';
 import { offeredGames } from '../../src/utils/expected-games';
+import { readAmount } from '../../src/utils/language';
 import { player } from '../../test-data/player';
 
 async function openLobby(lobby: GameLobbyPage, url: URL) {
@@ -45,9 +46,8 @@ async function placeAndConfirm(slip: BetSlip, stakes: number[]) {
 test(
   'BET_001: bets can be placed in every running game and sub game',
   { tag: ['@games', '@smoke', '@positive', '@AC-01'] },
-  async ({ page, lobby, launchUrl }, testInfo) => {
+  async ({ lobby, slip, launchUrl }, testInfo) => {
     test.setTimeout(600_000);
-    const slip = new BetSlip(page);
     const { offered, feeds } = await openLobby(lobby, launchUrl);
 
     const bets: {
@@ -115,13 +115,13 @@ test(
 test(
   'BET_002: a live event sends the player to the next event',
   { tag: ['@games', '@positive', '@AC-02'] },
-  async ({ page, lobby, launchUrl }) => {
+  async ({ lobby, slip, launchUrl }) => {
     test.setTimeout(300_000);
-    const slip = new BetSlip(page);
     await openRunningGame(lobby, launchUrl);
 
     await expect(slip.closedMessage).toHaveText(
-      /Current Event Live\s*Select From Future Events Above|No More Bets/i,
+      // "No More Bets" has no agreed translation.
+      new RegExp(`${slip.words('', ['eventLive']).source}|No More Bets`, 'i'),
       { timeout: 150_000 },
     );
     await slip.openEarliestEvent(1);
@@ -132,8 +132,7 @@ test(
 test(
   'BET_003: a stake outside the limits is refused, then corrected',
   { tag: ['@games', '@negative', '@AC-03'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     await slip.openEarliestEvent(2);
     await slip.addRandom(1);
@@ -141,7 +140,7 @@ test(
     for (const stake of ['0.05', '100.01']) {
       await slip.setStakes(stake);
       await slip.place();
-      await expect(slip.alert).toContainText(/Min stake: \S*0\.10, Max stake: \S*100\.00/);
+      await expect(slip.alert).toContainText(/\b0[.,]10\b.*\b100[.,]00\b/);
       await slip.closeAlert();
       await slip.expectCount(1);
     }
@@ -152,15 +151,14 @@ test(
 test(
   'BET_004: a full slip refuses another bet',
   { tag: ['@games', '@negative', '@AC-04'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     await slip.openEarliestEvent(3);
     await slip.addRandom(15);
 
     await slip.openEarliestEvent(4);
     await slip.addAt(0);
-    await expect(slip.alert).toContainText('The maximum number of bets on the slip');
+    await expect(slip.alert).toContainText(slip.words('', ['slipFull']));
     await slip.closeAlert();
     await slip.expectCount(15);
 
@@ -173,8 +171,7 @@ test(
 test(
   'BET_005: removed bets are not placed',
   { tag: ['@games', '@negative', '@AC-05'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     const balance = await lobby.balance(player.balanceSymbol).innerText();
     await slip.openEarliestEvent(2);
@@ -187,23 +184,20 @@ test(
   },
 );
 
-const readMoney = (text: string) => Number(text.replace(/[^\d.]/g, ''));
-
 test(
   'BET_006: a placed bet moves to Open with its stake, and the balance falls by the stake',
   { tag: ['@games', '@positive', '@AC-06'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     const balance = lobby.balance(player.balanceSymbol);
     await slip.openEarliestEvent(3);
     await slip.addRandom(1);
-    const before = readMoney(await balance.innerText());
+    const before = readAmount(await balance.innerText());
     const [stake] = await slip.setStakes();
 
     await placeAndConfirm(slip, [stake]);
     await expect
-      .poll(async () => readMoney(await balance.innerText()))
+      .poll(async () => readAmount(await balance.innerText()))
       .toBeCloseTo(before - stake, 2);
   },
 );
@@ -211,8 +205,7 @@ test(
 test(
   'BET_007: the possible return matches the stake and the odds',
   { tag: ['@games', '@positive', '@AC-07'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     await slip.openEarliestEvent(3);
     await slip.addRandom(1);
@@ -220,9 +213,9 @@ test(
     const odds = await slip.readOdds();
     await slip.setStakes('10.00');
 
-    await expect(slip.totalStake).toContainText('10.00');
+    await expect(slip.totalStake).toContainText(/10[.,]00/);
     const expected = 10 * (1 + (odds > 0 ? odds / 100 : 100 / -odds));
-    const shown = readMoney(await slip.totalReturns.innerText());
+    const shown = readAmount(await slip.totalReturns.innerText());
     // American odds are rounded, so the exact return can differ by a few pence.
     expect(Math.abs(shown - expected), `${shown} for odds ${odds}`).toBeLessThan(0.1);
     await slip.removeAll();
@@ -232,8 +225,7 @@ test(
 test(
   'BET_008: the smallest stake of 0.10 is accepted',
   { tag: ['@games', '@positive', '@AC-03'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     await slip.openEarliestEvent(3);
     await slip.addRandom(1);
@@ -245,8 +237,7 @@ test(
 test(
   'BET_009: clicking Place Bets twice places the bet once',
   { tag: ['@games', '@negative', '@AC-06'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ page, lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     await slip.openEarliestEvent(4);
     await slip.addRandom(1); // The tabs appear with the first bet.
@@ -269,8 +260,7 @@ for (const { id, title, stake } of [
   test(
     `${id}: ${title}`,
     { tag: ['@games', '@negative', '@AC-03'] },
-    async ({ page, lobby, launchUrl }) => {
-      const slip = new BetSlip(page);
+    async ({ page, lobby, slip, launchUrl }) => {
       await openRunningGame(lobby, launchUrl);
       const balance = await lobby.balance(player.balanceSymbol).innerText();
       await slip.openEarliestEvent(3);
@@ -289,11 +279,10 @@ for (const { id, title, stake } of [
 test(
   'BET_012: a stake above the balance is not placed',
   { tag: ['@games', '@negative', '@AC-08'] },
-  async ({ page, lobby, launchUrl }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl }) => {
     await openRunningGame(lobby, launchUrl);
     const balance = lobby.balance(player.balanceSymbol);
-    test.skip(readMoney(await balance.innerText()) >= 100, 'The balance covers the highest stake');
+    test.skip(readAmount(await balance.innerText()) >= 100, 'The balance covers the highest stake');
     const before = await balance.innerText();
     await slip.openEarliestEvent(3);
     await slip.addRandom(1);

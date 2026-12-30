@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
-import { BetSlip } from '../../src/pages/BetSlip';
+import type { BetSlip } from '../../src/pages/BetSlip';
 import type { GameLobbyPage } from '../../src/pages/GameLobbyPage';
 import { offeredGames } from '../../src/utils/expected-games';
 import type { NetworkRecorder } from '../../src/utils/network-log';
@@ -33,8 +33,7 @@ const betCalls = (network: NetworkRecorder) =>
 test(
   'API_008: a bet is sent with the right game, event and stake, and the server accepts it',
   { tag: ['@api', '@smoke', '@positive', '@AC-04'] },
-  async ({ page, lobby, launchUrl, network }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl, network }) => {
     const id = await prepareBet(lobby, slip, launchUrl);
     const [stake] = await slip.setStakes();
     await slip.place();
@@ -55,8 +54,7 @@ test(
 test(
   'API_009: a stake outside the limits is never sent to the server',
   { tag: ['@api', '@negative', '@AC-04'] },
-  async ({ page, lobby, launchUrl, network }) => {
-    const slip = new BetSlip(page);
+  async ({ lobby, slip, launchUrl, network }) => {
     await prepareBet(lobby, slip, launchUrl);
     await slip.setStakes('100.01');
     await slip.place();

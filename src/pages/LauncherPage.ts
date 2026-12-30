@@ -1,15 +1,21 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Player } from '../../test-data/player';
+import { step } from '../utils/step';
 
 /** The behaviour proxy page: manages test players and creates launch URLs. */
 export class LauncherPage {
   constructor(private readonly page: Page) {}
 
+  @step('Open the launch page {0}')
   async open(url: string): Promise<void> {
     await this.page.goto(url, { waitUntil: 'domcontentloaded' });
   }
 
   /** Adds the player only if it is not already listed. */
+  @step(
+    ({ id, currency, jurisdiction }: Player) =>
+      `Choose List players and find ${id}. If it is missing, add it with currency ${currency} and jurisdiction ${jurisdiction}`,
+  )
   async ensurePlayer(player: Player): Promise<void> {
     await this.listPlayers();
     if (await this.playerRow(player.id).count()) return;
@@ -26,10 +32,14 @@ export class LauncherPage {
     }).toPass({ timeout: 15_000 });
   }
 
-  /** Every call creates a new, single-use launch URL. */
-  async createLaunchUrl(playerId: string): Promise<URL> {
+  /** Every call creates a new, single-use launch URL. The language cannot be changed in it later. */
+  @step(
+    'In the row of player {0}, choose Launch. Clear the wrapper box, enter the locale {1} and choose Generate Launch URL',
+  )
+  async createLaunchUrl(playerId: string, language: string): Promise<URL> {
     await this.button('Launch', this.playerRow(playerId)).click();
     await this.page.getByLabel(/wrapper/i).uncheck();
+    await this.page.locator('[name="localeCode"], #localeCode').fill(language);
     await this.button('Generate Launch URL').click();
 
     const link = this.page.locator('a[href*="launchToken="]');

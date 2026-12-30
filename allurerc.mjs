@@ -1,7 +1,7 @@
 import { defineConfig } from 'allure';
 
 export default defineConfig({
-  name: 'VPP Automation Report',
+  name: 'Inspired Test Runner',
   output: './reports/allure',
   plugins: {
     awesome: {

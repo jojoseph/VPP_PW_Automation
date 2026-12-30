@@ -8,7 +8,7 @@ test(
     await lobby.launch(launchUrl);
 
     await expect(lobby.balance(player.balanceSymbol)).toBeVisible();
-    await expect(lobby.events.first()).toBeVisible();
+    await expect(lobby.events.first().describe('the first event')).toBeVisible();
     await expect(lobby.sessionError).toBeHidden();
   },
 );
@@ -17,7 +17,9 @@ test(
   'GAME_002: an unknown launch token shows an error',
   { tag: ['@games', '@negative', '@AC-05'] },
   async ({ lobby, launchUrl }) => {
-    launchUrl.searchParams.set('launchToken', '00000000-0000-0000-0000-000000000000');
+    await test.step('Replace the launch token with an unknown one', () => {
+      launchUrl.searchParams.set('launchToken', '00000000-0000-0000-0000-000000000000');
+    });
     await lobby.launch(launchUrl);
 
     await expect(lobby.sessionError).toBeVisible();
@@ -37,7 +39,9 @@ for (const { id, name } of requiredParameters) {
     { tag: ['@games', '@negative', '@AC-06'] },
     async ({ lobby, launchUrl }) => {
       expect(launchUrl.searchParams.has(name), `${name} should be in the URL`).toBe(true);
-      launchUrl.searchParams.delete(name);
+      await test.step(`Remove ${name} from the launch link`, () => {
+        launchUrl.searchParams.delete(name);
+      });
       await lobby.launch(launchUrl);
 
       await expect(lobby.serverError).toBeVisible();
@@ -72,7 +76,7 @@ test(
     const menu = await lobby.launchAndReadConfig(launchUrl);
     await expect(lobby.balance(player.balanceSymbol)).toBeVisible();
 
-    await expect(lobby.events.first()).toBeVisible();
+    await expect(lobby.events.first().describe('the first event')).toBeVisible();
 
     for (const name of menu) {
       await test.step(`Open ${name}`, async () => {
@@ -99,7 +103,9 @@ test(
   'GAME_009: an unsupported jurisdiction shows an error',
   { tag: ['@games', '@negative', '@AC-07'] },
   async ({ lobby, launchUrl }) => {
-    launchUrl.searchParams.set('jurisdiction', 'ZZ');
+    await test.step('Change the jurisdiction to ZZ', () => {
+      launchUrl.searchParams.set('jurisdiction', 'ZZ');
+    });
     await lobby.launch(launchUrl);
 
     await expect(lobby.sessionError).toBeVisible();
@@ -119,11 +125,13 @@ for (const { id, name, value, symbol } of unknownValues) {
     `${id}: an unknown ${name} still opens the lobby`,
     { tag: ['@games', '@negative', '@AC-08'] },
     async ({ lobby, launchUrl }) => {
-      launchUrl.searchParams.set(name, value);
+      await test.step(`Change ${name} to ${value}`, () => {
+        launchUrl.searchParams.set(name, value);
+      });
       await lobby.launch(launchUrl);
 
       await expect(lobby.balance(symbol)).toBeVisible();
-      await expect(lobby.events.first()).toBeVisible();
+      await expect(lobby.events.first().describe('the first event')).toBeVisible();
       await expect(lobby.sessionError).toBeHidden();
     },
   );

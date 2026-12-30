@@ -2,6 +2,7 @@ import { test, expect } from '../../src/fixtures/test';
 import type { GameLobbyPage } from '../../src/pages/GameLobbyPage';
 import { expectedGames, offeredGames } from '../../src/utils/expected-games';
 import { requireEnv } from '../../src/utils/env';
+import { isEnglish, phrase } from '../../src/utils/language';
 import { player } from '../../test-data/player';
 
 const needed = expectedGames(requireEnv('TEST_ENV'));
@@ -16,7 +17,8 @@ async function openLobby(lobby: GameLobbyPage, url: URL) {
 test(
   'TILE_001: every tile has the agreed name',
   { tag: ['@games', '@smoke', '@positive', '@AC-01'] },
-  async ({ lobby, launchUrl }) => {
+  async ({ lobby, launchUrl, language }) => {
+    test.skip(!isEnglish(language), 'The agreed names are in English');
     await openLobby(lobby, launchUrl);
 
     const names = new Map(needed.map((game) => [game.category, game.tile]));
@@ -45,11 +47,12 @@ test(
 test(
   'TILE_003: every tile shows LIVE, a countdown or no time',
   { tag: ['@games', '@positive', '@AC-02'] },
-  async ({ lobby, launchUrl }) => {
+  async ({ lobby, launchUrl, language }) => {
     await openLobby(lobby, launchUrl);
 
+    const live = phrase('multi', 'live', language);
     for (const tile of await lobby.gameTabs.all()) {
-      await expect(tile).toContainText(/LIVE|\d{1,2}:\d{2}|-- : --/i);
+      await expect(tile).toContainText(new RegExp(`${live}|\\d{1,2}:\\d{2}|-- : --`, 'i'));
     }
   },
 );
@@ -57,7 +60,8 @@ test(
 test(
   'TILE_004: every sub game has the agreed name',
   { tag: ['@games', '@positive', '@AC-03'] },
-  async ({ lobby, launchUrl }, testInfo) => {
+  async ({ lobby, launchUrl, language }, testInfo) => {
+    test.skip(!isEnglish(language), 'The agreed names are in English');
     test.setTimeout(300_000);
     const { offered, server } = await openLobby(lobby, launchUrl);
     const labels = new Map(needed.flatMap((g) => g.subGames.map((sub) => [sub.id, sub.label])));
@@ -77,7 +81,7 @@ test(
       if (subs.length > 1) {
         await expect(lobby.subGameTabs.first()).toBeVisible();
       } else {
-        await expect(lobby.events.first()).toBeVisible();
+        await expect(lobby.events.first().describe('the first event')).toBeVisible();
         // Matchday hides its tabs between matches.
         if (!(await lobby.subGameTabs.count())) {
           testInfo.annotations.push({ type: 'not checked', description: `${category}: no tabs` });

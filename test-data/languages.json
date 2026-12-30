@@ -1,0 +1,82 @@
+[
+  {
+    "code": "en-GB",
+    "name": "English (UK)"
+  },
+  {
+    "code": "en-US",
+    "name": "English (US)"
+  },
+  {
+    "code": "en-CA",
+    "name": "English (Canada)"
+  },
+  {
+    "code": "es-ES",
+    "name": "Spanish (Spain)"
+  },
+  {
+    "code": "es-MX",
+    "name": "Spanish (Mexico)"
+  },
+  {
+    "code": "es-CO",
+    "name": "Spanish (Colombia)"
+  },
+  {
+    "code": "fr-CA",
+    "name": "French (Canada)"
+  },
+  {
+    "code": "pt-PT",
+    "name": "Portuguese (Portugal)"
+  },
+  {
+    "code": "el-GR",
+    "name": "Greek"
+  },
+  {
+    "code": "hy-AM",
+    "name": "Armenian"
+  },
+  {
+    "code": "tr-TR",
+    "name": "Turkish"
+  },
+  {
+    "code": "sr-RS",
+    "name": "Serbian"
+  },
+  {
+    "code": "fr-BE",
+    "name": "French (Belgium)"
+  },
+  {
+    "code": "nl-BE",
+    "name": "Dutch (Belgium)"
+  },
+  {
+    "code": "fr-MA",
+    "name": "French (Morocco)"
+  },
+  {
+    "code": "sk-SK",
+    "name": "Slovak"
+  },
+  {
+    "code": "fi-FI",
+    "name": "Finnish"
+  },
+  {
+    "code": "sv-SE",
+    "name": "Swedish"
+  },
+  {
+    "code": "fr-FR",
+    "name": "French (France)"
+  },
+  {
+    "code": "pt-BR",
+    "name": "Portuguese (Brazil)"
+  }
+]

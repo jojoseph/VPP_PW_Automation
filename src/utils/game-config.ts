@@ -10,6 +10,13 @@ export interface BackendGame {
 /** The parts of the lobby's configuration that tests use. */
 export interface LobbyConfig {
   vppVersion?: string;
+  /** Stakes are in cents. Some environments send them as text. */
+  minStake?: number | string;
+  maxStake?: number | string;
+  defaultStake?: number | string;
+  /** The server accepts only stakes that can be divided by this. */
+  stakeDivisor?: number;
+  bmsOperatorConfig?: { supportedLanguages?: string };
   games: BackendGame[];
   disabledGames?: BackendGame[] | null;
 }
