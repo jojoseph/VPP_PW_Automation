@@ -2,7 +2,7 @@ import { expect, type FrameLocator, type Locator, type Page } from '@playwright/
 import type { RulesTable } from '../utils/game-rules';
 import { phrase } from '../utils/language';
 import type { OddsFormat } from '../utils/odds';
-import { step } from '../utils/step';
+import { note, step } from '../utils/step';
 
 export interface GuideText {
   title: string;
@@ -194,6 +194,7 @@ export class SingleGameHelp {
   @step('Choose {0} odds in the Settings')
   async chooseOdds(format: OddsFormat): Promise<void> {
     await this.openSettings();
+    await note(`Choose ${format}`);
     await this.odds(format).check();
     await this.closeSettings();
   }
@@ -201,6 +202,7 @@ export class SingleGameHelp {
   @step('Set Show video to {0} in the Settings')
   async setVideo(isShown: boolean): Promise<void> {
     await this.openSettings();
+    await note(`Turn Show video ${isShown ? 'on' : 'off'}`);
     await this.showVideo.setChecked(isShown);
     await this.closeSettings();
   }

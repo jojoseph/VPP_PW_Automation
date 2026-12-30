@@ -2,7 +2,10 @@ import { test, expect } from '../../../src/fixtures/test';
 import type { SingleGameHelp } from '../../../src/pages/SingleGameHelp';
 import { isEnglish } from '../../../src/utils/language';
 import { hasFormat, isSameValue, oddsFormats } from '../../../src/utils/odds';
+import { showProblem } from '../../../src/utils/problem-picture';
 import { findEnglish } from '../../../src/utils/screen-text';
+
+const currencyOf = (launchUrl: URL) => launchUrl.searchParams.get('currency') ?? '';
 
 const selectedOdds = async (help: SingleGameHelp) => {
   const checked = await Promise.all(oddsFormats.map((format) => help.odds(format).isChecked()));
@@ -61,6 +64,7 @@ for (const { id, title, format } of formats) {
     async ({ game, help, launchUrl }) => {
       await game.launchAndReadConfig(launchUrl);
       await game.openLaterEvent();
+      const currency = currencyOf(launchUrl);
       const start = format === 'AMERICAN' ? 'FRACTIONAL' : 'AMERICAN';
       await help.chooseOdds(start);
       const before = await game.readPrices();
@@ -69,20 +73,27 @@ for (const { id, title, format } of formats) {
       await test.step('Compare the prices before and after', async () => {
         const after = await game.readPrices();
         expect(after.length, 'Number of prices').toBe(before.length);
+        const changed = after.filter((price, index) => !isSameValue(before[index], price));
         for (const [index, price] of after.entries()) {
           if (!isSameValue(before[index], price)) wrong.push(`${before[index]} became ${price}`);
         }
+        if (changed.length) await showProblem(game.prices, 'Prices with another value', changed);
       });
       for (const [index, { name }] of (await game.listTiles()).entries()) {
         await test.step(`Read the prices of ${name}`, async () => {
           const { hasEvents } = await game.openTile(index);
           if (!hasEvents) return;
           await game.openLaterEvent();
-          const bad = (await game.readPrices()).filter((price) => !hasFormat(price, format));
-          if (bad.length) wrong.push(`${name}: ${[...new Set(bad)].slice(0, 3).join(', ')}`);
+          const bad = (await game.readPrices()).filter(
+            (price) => !hasFormat(price, format, currency),
+          );
+          if (!bad.length) return;
+          const examples = [...new Set(bad)].slice(0, 3).join(', ');
+          wrong.push(`${name}: ${examples}`);
+          await showProblem(game.prices, `${name}: ${examples}`, bad);
         });
       }
-      expect(wrong, `Not ${title} odds`).toEqual([]);
+      expect(wrong, `Wrong ${title} odds for ${currency}`).toEqual([]);
     },
   );
 }
@@ -155,7 +166,9 @@ test(
       await help.odds(format).check();
       expect(await selectedOdds(help)).toEqual([format]);
       await help.closeSettings();
-      const kept = (await game.readPrices()).filter((price) => hasFormat(price, old));
+      const kept = (await game.readPrices()).filter((price) =>
+        hasFormat(price, old, currencyOf(launchUrl)),
+      );
       expect(kept, `Still ${old}`).toEqual([]);
       old = format;
     }
@@ -163,14 +176,22 @@ test(
 );
 
 test(
-  'SETTINGS_011: the chosen odds format is kept after the page is loaded again',
+  'SETTINGS_011: the odds are American, the default, after the page is loaded again',
   { tag: ['@single', '@positive', '@AC-27'] },
   async ({ game, help, launchUrl }) => {
     await game.launchAndReadConfig(launchUrl);
     await help.chooseOdds('DECIMAL');
     await game.launchAndReadConfig(launchUrl);
     await help.openSettings();
-    expect(await selectedOdds(help), 'After loading again').toEqual(['DECIMAL']);
+    expect(await selectedOdds(help), 'Selected after loading again').toEqual(['AMERICAN']);
+    await help.closeSettings();
+    await game.openLaterEvent();
+    const currency = currencyOf(launchUrl);
+    const other = (await game.readPrices()).filter(
+      (price) => !hasFormat(price, 'AMERICAN', currency),
+    );
+    if (other.length) await showProblem(game.prices, 'Not American odds', other);
+    expect(other, 'Not American odds').toEqual([]);
   },
 );
 

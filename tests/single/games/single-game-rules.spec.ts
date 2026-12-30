@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/test';
+import { showProblem } from '../../../src/utils/problem-picture';
 import type { SingleGameHelp } from '../../../src/pages/SingleGameHelp';
 import type { SingleGamePage } from '../../../src/pages/SingleGamePage';
 import type { LobbyConfig } from '../../../src/utils/game-config';
@@ -164,7 +165,10 @@ test(
         const { hasEvents } = await game.openTile(index);
         if (!hasEvents) return;
         const stake = await game.addBet();
-        if (stake !== rules.stakes.default) wrong.push(`${name} suggests ${stake}`);
+        if (stake !== rules.stakes.default) {
+          wrong.push(`${name} suggests ${stake}`);
+          await showProblem(game.stake, `${name} suggests ${stake}`);
+        }
         await game.clearSlip();
       });
     }

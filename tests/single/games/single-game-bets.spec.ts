@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/test';
+import { showProblem } from '../../../src/utils/problem-picture';
 
 const stake = 1;
 
@@ -45,10 +46,13 @@ test(
           await game.stake.fill(String(stake));
           await game.placeBet();
           bet.placed = (await game.readBetAnswer()) === 'placed';
-          if (!bet.placed) bet.note = 'Failed: the game showed an error';
-          else await expect(game.placedMessage).toBeHidden();
+          if (!bet.placed) {
+            bet.note = 'Failed: the game showed an error';
+            await showProblem(game.errorBox, `${name}: the game showed an error`);
+          } else await expect(game.placedMessage).toBeHidden();
         } catch (error) {
           bet.note = `Failed: ${(error as Error).message.split('\n')[0]}`;
+          await showProblem(game.placedMessage, `${name}: the bet failed`);
         }
       });
       // The error box covers the game, so the other tiles cannot be used.

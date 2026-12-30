@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { showProblem } from '../../src/utils/problem-picture';
 import type { BetSlip } from '../../src/pages/BetSlip';
 import type { GameLobbyPage } from '../../src/pages/GameLobbyPage';
 import { offeredGames } from '../../src/utils/expected-games';
@@ -91,6 +92,9 @@ test(
                 .split('\n')
                 .slice(0, 3)
                 .join(' ')}`;
+              if (attempt === 2) {
+                await showProblem(slip.alert, `${category}, ${sub.gameName}: the bet failed`);
+              }
               if (await slip.alert.count()) await slip.closeAlert().catch(() => undefined);
               await slip.showSlip().catch(() => undefined);
               if (await slip.stakes.count()) await slip.removeAll().catch(() => undefined);

@@ -64,17 +64,21 @@ test('FRAMEWORK_024: impossible and repeated values are found', () => {
 
 test('FRAMEWORK_025: odds are read and compared in every format', () => {
   for (const [american, decimal, fractional] of [
-    ['-110', '1.91', '10/11'],
-    ['-188', '1.53', '8/15'],
-    ['+125', '2.25', '5/4'],
+    ['-110', '$1.91', '10/11'],
+    ['-188', '$1.53', '8/15'],
+    ['+125', '$2.25', '5/4'],
   ]) {
     expect(isSameValue(american, decimal), decimal).toBe(true);
     expect(isSameValue(american, fractional), fractional).toBe(true);
-    expect(hasFormat(american, 'AMERICAN') && hasFormat(decimal, 'DECIMAL')).toBe(true);
+    expect(hasFormat(american, 'AMERICAN', 'USD')).toBe(true);
+    expect(hasFormat(decimal, 'DECIMAL', 'USD')).toBe(true);
   }
   expect(isSameValue('-110', '2.10')).toBe(false);
-  // An amount is not a decimal price, but it is recognised, so that it can be reported.
-  expect(hasFormat('$1.91', 'DECIMAL')).toBe(false);
+  // Decimal odds have the sign of the currency that was passed.
+  expect(hasFormat('£1.91', 'DECIMAL', 'GBP')).toBe(true);
+  expect(hasFormat('$1.91', 'DECIMAL', 'GBP')).toBe(false);
+  expect(hasFormat('1.91', 'DECIMAL', 'USD')).toBe(false);
+  expect(hasFormat('-110', 'DECIMAL', 'USD')).toBe(false);
   expect('$1.91').toMatch(anyPrice);
   expect('Jets +3.5').not.toMatch(anyPrice);
 });

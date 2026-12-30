@@ -1,15 +1,22 @@
+import { symbolOf } from '../../test-data/player';
+
 export const oddsFormats = ['AMERICAN', 'DECIMAL', 'FRACTIONAL'] as const;
 export type OddsFormat = (typeof oddsFormats)[number];
 
 const shapes: Record<OddsFormat, RegExp> = {
   AMERICAN: /^[+-]\d{3,}$/,
-  DECIMAL: /^\d+\.\d{2}$/,
+  DECIMAL: /^\D*\d+\.\d{2}$/,
   FRACTIONAL: /^\d+\/\d+$/,
 };
-/** A price in any format. Also one with a currency sign, so that this mistake is reported. */
+/** A price in any format. Decimal odds have a currency sign, such as $1.91. */
 export const anyPrice = /^\s*(?:[+-]\d{3,}|[^\d\s+-]{0,4}\d+\.\d{2}|\d+\/\d+)\s*$/;
 
-export const hasFormat = (price: string, format: OddsFormat): boolean => shapes[format].test(price);
+/** Decimal odds must have the sign or the code of the currency in the launch link. */
+export function hasFormat(price: string, format: OddsFormat, currency: string): boolean {
+  if (!shapes[format].test(price)) return false;
+  if (format !== 'DECIMAL') return true;
+  return [symbolOf(currency), currency].includes(price.replace(/[\d.]+$/, '').trim());
+}
 
 /** What a stake of 1 wins, without the stake. The same for every format of one price. */
 export function winOf(price: string): number {

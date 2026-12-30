@@ -140,6 +140,6 @@ test(
     await help.acceptNotice();
     await help.acceptTip(1);
     await help.acceptTip(2);
-    await expect(help.tip, 'Tip 3 should follow tip 2').toContainText(/(?<!\d)3\D+6(?!\d)/);
+    await expect(help.tip, 'Tip 3 did not follow tip 2').toContainText(/(?<!\d)3\D+6(?!\d)/);
   },
 );

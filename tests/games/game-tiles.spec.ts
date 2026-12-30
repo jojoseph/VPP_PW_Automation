@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { showProblem } from '../../src/utils/problem-picture';
 import type { GameLobbyPage } from '../../src/pages/GameLobbyPage';
 import { expectedGames, offeredGames } from '../../src/utils/expected-games';
 import { requireEnv } from '../../src/utils/env';
@@ -100,7 +101,10 @@ test(
         checked++;
         const text = shown[index] ?? '';
         const fits = label ? text === label : /\S+\s*[@-]\s*\S+/.test(text);
-        if (!fits) wrong.push(`${category}: "${text}" instead of "${label || 'two teams'}"`);
+        if (fits) continue;
+        const problem = `${category}: "${text}" instead of "${label || 'two teams'}"`;
+        wrong.push(problem);
+        await showProblem(lobby.subGameTabs.nth(index), problem);
       }
     }
     expect(checked, 'At least one sub game should be shown').toBeGreaterThan(0);

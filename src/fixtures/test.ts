@@ -10,6 +10,7 @@ import { SingleGameHelp } from '../pages/SingleGameHelp';
 import { BetSlip } from '../pages/BetSlip';
 import type { LobbyConfig } from '../utils/game-config';
 import { defaultLanguage } from '../utils/language';
+import { pictureOfFailure, rememberNames } from '../utils/problem-picture';
 import {
   createLaunchUrl,
   directUrl,
@@ -145,9 +146,17 @@ export const test = base.extend<Fixtures>({
     if (!started) await wait(testInfo.parallelIndex * 2_000);
     started = true;
     const type = launchTypeOf(testInfo.file);
-    const url = await createLaunchUrl(type, context, testInfo.parallelIndex, language);
+    // The Test Runner app leaves this step out of the steps to do by hand.
+    const url = await base.step('Create a launch link', () =>
+      createLaunchUrl(type, context, testInfo.parallelIndex, language),
+    );
     network.expectLaunch(url);
     await use(url);
+  },
+  page: async ({ page }, use, testInfo) => {
+    rememberNames(page);
+    await use(page);
+    await pictureOfFailure(page, testInfo);
   },
   slip: async ({ page, language }, use) => {
     await use(new BetSlip(page, language));

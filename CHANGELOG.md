@@ -14,11 +14,16 @@ Records every update to this framework, newest first.
 - `test-data/single-game-guide.json` holds the texts of the guide.
 - Self-checks FRAMEWORK_022 to FRAMEWORK_025.
 - Ten more languages, 20 in all: Turkish, Serbian, French (Belgium), Dutch (Belgium), French (Morocco), Slovak, Finnish, Swedish, French (France) and Portuguese (Brazil).
+- A failed test takes a picture of the place of the error, with a red box around it. If the item cannot be found, the picture shows the screen. Tests that go on after a problem use `showProblem()`, because the page has changed when they end. Self-checks FRAMEWORK_026 and FRAMEWORK_027.
 - Steps name the values that were used, such as the player, the event, the price and the stakes, so that a QA can repeat a failed test by hand. Use `note()` for a value that a test chooses itself.
 
 ### Changed
 
+- SETTINGS_011 expects American odds after the page is loaded again, because American is the default of this project. This was accepted on 2026-12-30, so it is no longer a known issue.
+- `ALLURE_RESULTS_DIR` sets the folder of the Allure results. The Test Runner app uses it to keep the reports of each suite.
+- Getting a launch link is one step, `Create a launch link`, with its parts under it.
 - SINGLE_008 also needs an error message when the session is unknown.
+- SETTINGS_004 expects decimal odds with the sign of the currency in the launch link, such as `$1.91` for USD. This is the confirmed format, so it is no longer a known issue. SETTINGS_010 uses the same rule.
 
 ### Known issues, seen on QA2 on 2026-12-30
 
@@ -27,8 +32,6 @@ Records every update to this framework, newest first.
 - LANG_001 and LANG_002 fail in French (France) and Portuguese (Brazil): the whole lobby stays in English. LANG_001 also fails in Dutch: `MONEY LINE`.
 - LANG_003 fails in Slovak and Swedish (no currency), and in French (France) and Portuguese (Brazil) (`.` as the decimal sign).
 - LANG_005 fails in Finnish: the title of the bet slip lies under a button.
-- SETTINGS_004 fails: decimal odds are shown as an amount, `$1.91`.
-- SETTINGS_011 fails: the odds format is not kept after the page is loaded again.
 - RULES_011 fails: NBA Re-play lists "NBA Re-Play Total Points" twice, with an RTP of 94.34 % and 84.75 %.
 - API_018 fails: the smallest stake (0.01) and the default stake (0.10) cannot be divided by the stake divisor (1.00). This explains SINGLE_011.
 

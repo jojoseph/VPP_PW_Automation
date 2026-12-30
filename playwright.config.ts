@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 import { getEnvironment, requireEnv } from './src/utils/env';
+import { allureResults } from './src/utils/global-setup';
 import { chosenLanguages } from './src/utils/language';
 
 if (existsSync('.env')) {
@@ -41,7 +42,7 @@ export default defineConfig<{ chosenLanguage: string }>({
     [
       'allure-playwright',
       {
-        resultsDir: 'allure-results',
+        resultsDir: allureResults,
         detail: false, // Only the steps that the tests name, not every click.
         environmentInfo: {
           'Run started': startedAt.format(new Date()),
