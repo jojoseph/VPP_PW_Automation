@@ -1,4 +1,5 @@
 import type { BrowserContext, Page, Request, WebSocket } from '@playwright/test';
+import { BetMoney } from './bet-money';
 import { checkParams, findContract, launchValues } from './api-contracts';
 import type { LaunchType } from './launch-type';
 
@@ -116,6 +117,8 @@ export function readFrame(
 /** Records the API calls of a test. Pictures, styles and video are kept only when they fail. */
 export class NetworkRecorder {
   readonly log: NetworkLog = { calls: [], console: [], pages: [], leftOut: 0 };
+  /** The money of the bets that the test places. */
+  readonly money = new BetMoney();
   private readonly start = Date.now();
   private readonly pending = new Set<Promise<void>>();
 
@@ -244,7 +247,12 @@ export class NetworkRecorder {
       const at = (Date.now() - this.start) / 1000;
       this.add({ kind: 'WebSocket', name, about, method: 'Connect', url, params, at, problems });
     }
-    const waiting: { id: number; call: NetworkCall; sent: number }[] = [];
+    const waiting: {
+      id: number;
+      call: NetworkCall;
+      sent: number;
+      placed?: ReturnType<BetMoney['place']>;
+    }[] = [];
     socket.on('framesent', ({ payload }) => {
       for (const { id, method, ...rest } of readFrame(String(payload))) {
         if (!method) continue;
@@ -261,14 +269,17 @@ export class NetworkRecorder {
           problems: [],
         };
         this.add(call);
-        if (id !== undefined) waiting.push({ id, call, sent: Date.now() });
+        const placed = method.endsWith('.PlaceBet') ? this.money.place(rest.params) : undefined;
+        if (id !== undefined) waiting.push({ id, call, sent: Date.now(), placed });
       }
     });
     socket.on('framereceived', ({ payload }) => {
       for (const { id, method, result, error } of readFrame(String(payload))) {
         const index = method ? -1 : waiting.findIndex((item) => item.id === id);
         if (index < 0) continue;
-        const [{ call, sent }] = waiting.splice(index, 1);
+        const [{ call, sent, placed }] = waiting.splice(index, 1);
+        if (placed) placed(result, error);
+        else this.money.read(result);
         call.ms = Date.now() - sent;
         call.response = readable(JSON.stringify(error ?? result ?? null));
         if (error) call.problems.push(`The server answered with an error: ${describeError(error)}`);

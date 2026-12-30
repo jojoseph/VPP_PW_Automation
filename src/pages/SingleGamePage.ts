@@ -4,6 +4,7 @@ import { phrase, readAmount } from '../utils/language';
 import { findCutText, readLines } from '../utils/screen-text';
 import { anyPrice } from '../utils/odds';
 import { labelOf, note, step } from '../utils/step';
+import type { ShownBet } from '../utils/bet-money';
 
 export interface Tile {
   name: string;
@@ -189,6 +190,90 @@ export class SingleGamePage {
     return Number(await this.stake.inputValue());
   }
 
+  /** Opens the game whose events follow each other fastest, or the first one without Soccer. */
+  async openQuickGame(): Promise<void> {
+    const names = (await this.listTiles()).map((tile) => tile.name);
+    await this.openTile(
+      Math.max(
+        0,
+        names.findIndex((name) => /soccer/i.test(name)),
+      ),
+    );
+  }
+
+  /** Adds the next prices of the open event, after the first one that addBet() chose. */
+  @step('Add bets until {0} are on the slip')
+  async addMoreBets(total: number): Promise<void> {
+    for (let index = await this.stake.count(); index < total; index++) {
+      await note(`Click the price ${await labelOf(this.prices.nth(index))}`);
+      // As in addBet(), a click can be lost.
+      await expect(async () => {
+        if ((await this.stake.count()) === index) {
+          await this.prices.nth(index).click({ timeout: 5_000 });
+        }
+        await expect(this.stake).toHaveCount(index + 1, { timeout: 4_000 });
+      }).toPass({ timeout: 30_000 });
+    }
+  }
+
+  @step('Enter the stake {0} for each bet')
+  async enterStakes(value: string): Promise<void> {
+    for (const box of await this.stake.all()) await box.fill(value);
+    // The slip calculates the payout again when the box is left.
+    await this.stake.last().blur();
+  }
+
+  /** Each bet on the slip, with the payout that is shown for it. */
+  async readSlip(): Promise<ShownBet[]> {
+    const texts = await this.stake.evaluateAll((boxes) =>
+      boxes.map((box) => {
+        let card = box.parentElement!;
+        while (card.parentElement && !card.querySelector('h3')) card = card.parentElement;
+        const lines = [...card.querySelectorAll('span')].map((item) => item.textContent.trim());
+        return [card.querySelector('h3')?.textContent.trim() ?? '', lines[0], lines.at(-1)!];
+      }),
+    );
+    return texts.map(([selection, market, payout]) => ({
+      selection,
+      market,
+      amount: readAmount(payout),
+    }));
+  }
+
+  /** The sums at the bottom of the slip. */
+  async readTotals(): Promise<{ cost: number; payout: number }> {
+    const [cost, payout] = await this.placeButton.locator('h5').allInnerTexts();
+    return { cost: readAmount(cost), payout: readAmount(payout) };
+  }
+
+  /** The newest settled bets, with the amount that was won. */
+  @step('Open HISTORY with Show More')
+  async readHistory(): Promise<ShownBet[]> {
+    await this.app
+      .getByText(new RegExp(`^${phrase('single', 'showMore', this.language)}$`, 'i'))
+      .click();
+    const games = this.app.locator('img[alt$=" sport"]');
+    await expect(
+      this.app.locator('h1:not([data-selected] *)').first().describe('the history'),
+    ).toBeVisible();
+    await expect(games.first().describe('the first bet in the history')).toBeVisible();
+    const texts = await games.evaluateAll((images) =>
+      images.map((image) => {
+        let card = image.parentElement!;
+        while (card.parentElement && card.querySelectorAll('h3').length < 2) {
+          card = card.parentElement;
+        }
+        const [selection, won] = [...card.querySelectorAll('h3')].map((item) => item.textContent);
+        return [selection, card.querySelector('h5')?.textContent ?? '', won];
+      }),
+    );
+    return texts.map(([selection, market, won]) => ({
+      selection: selection.trim(),
+      market: market.trim(),
+      amount: readAmount(won),
+    }));
+  }
+
   /** An open slip covers the menu, so tests that use the menu clear it first. */
   @step('Remove all bets from the slip')
   async clearSlip(): Promise<void> {
@@ -196,6 +281,14 @@ export class SingleGamePage {
       .getByText(new RegExp(`^\\s*${phrase('single', 'removeAll', this.language)}\\s*$`, 'i'))
       .click();
     await expect(this.stake).toBeHidden();
+  }
+
+  /** The game shows this in English when its session has ended. */
+  get connectionLost(): Locator {
+    return this.app
+      .getByText(/connection has been lost/i)
+      .first()
+      .describe('the message that the connection is lost');
   }
 
   /** Shown only when the bet can be placed. */

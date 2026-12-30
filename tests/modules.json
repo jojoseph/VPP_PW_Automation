@@ -6,7 +6,7 @@
   "API: Lobby": "Calls the lobby's services directly. Checks the configuration and event feeds, and the answers to wrong requests.",
   "API: Bets": "Checks the messages behind a bet: what the app sends, and what the server answers.",
   "Single game launch": "Opens a game through the wallet, with correct, missing and wrong launch details. Opens every tile, and shows if its video is Streaming or Canned Contents.",
-  "Single game bets": "Places small bets on every tile, and checks the confirmation, My Active Bets and the balance.",
+  "Single game bets": "Places small bets on every tile, and checks the confirmation, My Active Bets and the balance. Waits for the result of some bets, and checks the paid amount and History.",
   "API: Single game": "Checks the calls that a single game makes: configuration, launch values, event feeds and bets.",
   "Localization": "Opens the lobby in each chosen language. Finds text that is still in English, broken, cut off or covered, and checks the format of the balance.",
   "API: Localization": "Checks that the lobby asks the server for the chosen language.",

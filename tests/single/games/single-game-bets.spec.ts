@@ -1,4 +1,7 @@
 import { test, expect } from '../../../src/fixtures/test';
+import type { NetworkRecorder } from '../../../src/utils/network-log';
+import type { SingleGamePage } from '../../../src/pages/SingleGamePage';
+import { expectedRules } from '../../../src/utils/game-rules';
 import { showProblem } from '../../../src/utils/problem-picture';
 
 const stake = 1;
@@ -78,5 +81,90 @@ test(
     const [call] = network.log.calls.filter((item) => item.name === 'Place bet');
     expect(call.problems, `The slip suggests a stake of ${suggested}`).toEqual([]);
     expect(answer).toBe('placed');
+  },
+);
+
+/**
+ * Places the bets on the slip, waits for the result, and checks the balance and History. The
+ * Results page of the Test Runner app shows the money of each bet.
+ */
+async function followMoney(game: SingleGamePage, { money }: NetworkRecorder, before: number) {
+  const slip = await game.readSlip();
+  const { cost, payout } = await game.readTotals();
+  const sum = (amounts: (number | undefined)[]) =>
+    amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0);
+  expect(payout, 'The payout at the bottom of the slip').toBeCloseTo(
+    sum(slip.map((bet) => bet.amount)),
+    2,
+  );
+  money.showSlip(slip);
+  await game.placeBet();
+  expect(await game.readBetAnswer()).toBe('placed');
+  await expect
+    .poll(() => game.readBalance(), 'The balance after the bet')
+    .toBeCloseTo(before - cost, 2);
+  await test.step('Wait until the event has ended and the bets are settled', () =>
+    expect
+      .poll(
+        async () => {
+          // Another session of the same player ends this one. Waiting longer does not help.
+          if (await game.connectionLost.isVisible()) return 'lost';
+          return money.open ? 'waiting' : 'settled';
+        },
+        { message: 'The result of the bets', timeout: 360_000, intervals: [1_000] },
+      )
+      .not.toBe('waiting'));
+  await expect(
+    game.connectionLost,
+    'The game stopped. Is the player open somewhere else?',
+  ).toBeHidden();
+  const paid = sum(money.rows.map((bet) => bet.paid));
+  await expect
+    .poll(() => game.readBalance(), 'The balance after the result')
+    .toBeCloseTo(before - cost + paid, 2);
+  money.compareHistory(await game.readHistory());
+  expect(
+    money.finish().flatMap((bet) => bet.problems),
+    'Problems with the money of the bets',
+  ).toEqual([]);
+  return { cost, bets: money.rows };
+}
+
+test(
+  'SINGLE_012: the money of one bet is right from the slip to History',
+  { tag: ['@single', '@positive', '@AC-15'] },
+  async ({ game, network, launchUrl }) => {
+    test.setTimeout(540_000);
+    await game.launchAndReadConfig(launchUrl);
+    await game.openQuickGame();
+    const before = await game.readBalance();
+    await game.addBet();
+    const usual = expectedRules().stakes.default;
+    await game.enterStakes(usual.toFixed(2));
+    const { cost, bets } = await followMoney(game, network, before);
+    expect(cost).toBe(usual);
+    expect(bets).toHaveLength(1);
+  },
+);
+
+test(
+  'SINGLE_013: of three bets on every result of a match, one is paid with the right amount',
+  { tag: ['@single', '@positive', '@AC-16'] },
+  async ({ game, network, launchUrl }) => {
+    test.setTimeout(540_000);
+    await game.launchAndReadConfig(launchUrl);
+    await game.openQuickGame();
+    const before = await game.readBalance();
+    await game.addBet();
+    await game.addMoreBets(3);
+    await game.enterStakes(stake.toFixed(2));
+    const markets = new Set((await game.readSlip()).map((bet) => bet.market));
+    test.skip(markets.size !== 1, 'The first three prices are not one market with three results');
+    const { cost, bets } = await followMoney(game, network, before);
+    expect(cost).toBe(3 * stake);
+    expect(
+      bets.map((bet) => bet.state).filter((state) => state === 'Won'),
+      'Bets that won',
+    ).toHaveLength(1);
   },
 );

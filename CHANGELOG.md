@@ -2,6 +2,19 @@
 
 Records every update to this framework, newest first.
 
+## 0.12.0 - 2026-12-31
+
+### Added
+
+- SINGLE_012 and SINGLE_013 follow the money of bets from the slip to HISTORY: the payout, the sums, the balance and the paid amount. They wait for the result of the event.
+- Every test that places a bet attaches `bet-money`: the price, stake, payout, balances, result and paid amount of each bet, read from the messages of the server. The Test Runner app shows it on the Results screen. `src/utils/bet-money.ts` does the sums.
+- Self-checks FRAMEWORK_028 to FRAMEWORK_030.
+
+### Changed
+
+- The expected stakes of a single game are 1.00, 10,000.00 and 10.00, as agreed on 2026-12-31. QA2 still uses 0.01, 100 and 0.10, so tests of the stakes fail there until its settings are corrected.
+- The expected markets and RTP values are the agreed ones of 2026-12-31. All values were the same already. The second NBA "Total Points" (84.75%) is now expected as Money Line & Total Points, so RULES_004 to RULES_007 fail on QA2 until its name is corrected.
+
 ## 0.11.0 - 2026-12-30
 
 ### Added

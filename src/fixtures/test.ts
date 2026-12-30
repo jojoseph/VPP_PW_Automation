@@ -138,6 +138,13 @@ export const test = base.extend<Fixtures>({
         body: JSON.stringify(log),
         contentType: 'application/json',
       });
+      const money = recorder.money.finish();
+      if (money.length) {
+        await testInfo.attach('bet-money', {
+          body: JSON.stringify(money),
+          contentType: 'application/json',
+        });
+      }
     },
     { auto: true },
   ],

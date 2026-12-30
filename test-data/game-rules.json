@@ -1,9 +1,9 @@
 {
   "default": {
     "stakes": {
-      "min": 0.01,
-      "max": 100,
-      "default": 0.1
+      "min": 1,
+      "max": 10000,
+      "default": 10
     },
     "games": [
       {
@@ -121,7 +121,7 @@
             "rtp": 84.75
           },
           {
-            "name": "NBA Re-Play Total Points",
+            "name": "NBA Re-Play Money Line & Total Points",
             "rtp": 84.75
           },
           {
