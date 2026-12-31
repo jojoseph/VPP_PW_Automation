@@ -252,7 +252,23 @@
       "howToPlay": "How to play",
       "gameRules": "Game rules",
       "settings": "Settings",
-      "removeAll": "Remove all"
+      "removeAll": "Remove all",
+      "betslip": "Betslip",
+      "slipEmpty": "slip is empty",
+      "noActiveBets": "You have no active bets",
+      "noMoreBets": "No more bets",
+      "slipFull": "slip is full",
+      "minStake": "minimum bet allowed",
+      "maxStake": "maximum bet allowed",
+      "maxPayout": "maximum stake on this type of bet",
+      "wholeStake": "increments of",
+      "insufficientFunds": "Insufficient funds",
+      "gameEnded": "Game has ended",
+      "apply": "Apply",
+      "clearAll": "Clear all",
+      "historyEmpty": "Place a bet to get started",
+      "historyNoMatch": "No results found",
+      "betRefused": "Something went wrong"
     },
     "en-CA": {
       "account": "Balance"

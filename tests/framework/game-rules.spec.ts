@@ -8,7 +8,7 @@ import {
 } from '../../src/utils/game-rules';
 import { anyPrice, hasFormat, isSameValue } from '../../src/utils/odds';
 
-const stakes = { min: 0.01, max: 100, default: 0.1 };
+const stakes = { min: 0.01, max: 100, default: 0.1, step: 0.01 };
 const lists = {
   default: {
     stakes,
@@ -31,6 +31,8 @@ test('FRAMEWORK_022: expected stakes depend on the environment, and Settings can
   expect(rules.stakes.min).toBe(0.01);
   expect(expectedRules('dev', lists, {}).stakes.min).toBe(1);
   expect(expectedRules('dev', lists, { SINGLE_MIN_STAKE: '2.5' }).stakes.min).toBe(2.5);
+  expect(expectedRules('dev', lists, {}).stakes.step).toBe(0.01);
+  expect(expectedRules('dev', lists, { SINGLE_STAKE_STEP: '1' }).stakes.step).toBe(1);
   expect(() => expectedRules('dev', lists, { SINGLE_MAX_STAKE: 'abc' })).toThrow('above 0');
 });
 

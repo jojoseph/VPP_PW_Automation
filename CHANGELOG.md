@@ -2,6 +2,49 @@
 
 Records every update to this framework, newest first.
 
+## 0.15.0 - 2026-12-31
+
+### Changed
+
+- Stake validation now matches QA2, which takes whole amounts only. Decimal stakes are refused, not accepted: `expectedRules().stakes` has a new `step` (the smallest gap between two stakes, `1` on QA2, read from `SINGLE_STAKE_STEP` or `test-data/game-rules.json`). `STK_003` now checks whole amounts (1, 5, 10, 100); `STK_006` was "no more than two decimals" and is now "a decimal stake is marked wrong and shows the whole-amount message", typing 1.23, 1.99 and 10.01 (all within the limits so only the step is broken), asserting the box is wrong, the bet cannot be placed, and the red "i" reads the increment message; `STK_007` no longer expects a decimal to become a placeable amount. This removes the "Expected 0, but found [1.23]" failures. Reworked from the `decimal.mp4` recording.
+
+- Other single game tests that typed a decimal stake assuming it was accepted now use whole amounts: `PAY_008` (stakes 1, 2, 10; totals 13 and 17), `RUL_002` and `SLP_011` (25 instead of 2.50), and `FAI_012` (6 instead of 5.01).
+- `FAI_012` records a known fault found while reworking it: on QA2 a single stake above the shown balance (6.00 on a shown 5.00) is accepted and sent to the server instead of being refused with "Insufficient funds". The test keeps the correct assertions so it stays red, and now calls `showProblem()` to picture the accepted bet.
+
+### Added
+
+- `wholeStake` wording ("increments of") so the decimal-stake message is matched in any language.
+
+## 0.14.0 - 2026-12-31
+
+### Fixed
+
+- `SingleGameSlip.readActive()` now reads the event of American games. Their active-bet cards name the event "Away @ Home" (for example "Lions @ Cardinals"), not "A vs B", so the old reader left the event empty and a bet could not be matched by it. It now accepts both forms. PJ_003 failed on this and passes after the fix; it also hardens PLC_006, VID_012 and SET_005 for American games.
+
+### Added
+
+- `tests/single/games/single-game-journey.spec.ts` (module "Single game journey", described in `tests/modules.json`), for the SG-PJ "Player journey and bet detail consistency" suite made from the QA2 recording. It holds one new test, PJ_003, which follows a slip of two bets through My Active Bets to HISTORY and checks that each reads the same selection, market and price, and that HISTORY then shows the event id and the final score. The other SG-PJ cases are already proven, so they are only tagged onto the tests that prove them, to avoid a second script: PJ-001/002/006 on PLC_006, PJ-004 on PLC_005, PJ-005 on PAY_001, PJ-007 on OPT_006, PJ-008/009 on SET_047, PJ-010 on the SET-AC03 settlement tests, PJ-011 on SET_005, PJ-012 on SLP_013, PJ-013 on SLP_008, and PJ-014 on SET_003. PJ-015 (the loading state between events) is left unautomated as a cosmetic, timing-only state.
+
+## 0.13.0 - 2026-12-31
+
+### Added
+
+- The single game suite scripts under `tests/single`: tiles, session, schedule, markets, slip, stake, payout, placing, failed bets, settlement, history, balance, help, screens, and the game-server API tests under `tests/single/api`. New helpers `src/utils/covers.ts`, `settlement.ts`, `game-server.ts`, `event-feed.ts`, `bet-results.ts`, `any-visible.ts`, and new page objects `SingleGameCard.ts`, `SingleGameSlip.ts`, `SingleGameHistory.ts`. All 15 new modules are described in `tests/modules.json`.
+
+### Fixed
+
+- `SingleGameSlip.readActive()` read the wrong region: My Active Bets cards look like the betting board (same sport image, event and odds), so the old anchor on the sport image picked up board and schedule cards and returned duplicated, misparsed rows. It now anchors on the one mark only active cards carry, the "Total Cost" line, takes the selection from the first `h3` (or first `h5` when there is none) and the market from the last `h5`, and reads each amount from the card's whole text by its label, because the spans join with no spaces. This also helps the settlement and screen tests that list active bets.
+- PLC_006 no longer asserts an absolute active-bet count: the shared test player carries other open bets that can settle during a run, so each placed bet is matched by its selection, stake and event instead.
+- PLC_016 checks only that the balance did not fall by more than the 20 stakes, because an older bet of the player can pay out during the run; PLC_006 still checks the exact fall for a clean set.
+- PLC_022 places whole-dollar stakes, which QA2 accepts; the two-decimal rendering is still checked on the costs and the cent-bearing payouts.
+- DEV_008 reads the focused element from the frame's document instead of a `*:focus` locator, so the keyboard loop no longer makes every step wait the full timeout. It now finishes quickly and shows clearly that the prices are not in the tab order (a reported finding).
+- VID_012 matches the three bets it placed by their own selections and stake, not every bet on an event of the same name, because team pairings repeat each cycle.
+- DEV_011 skips interactive controls (odds buttons, the Betslip and Account bars), whose real background this simple walk cannot read; it had reported false low ratios for them. What it now reports is trustworthy.
+
+### Removed
+
+- The speculative FAI_030 case: its balance-delta reading was wrong, and the multi game suite now covers refused mixed-stake bets properly.
+
 ## 0.12.0 - 2026-12-31
 
 ### Added

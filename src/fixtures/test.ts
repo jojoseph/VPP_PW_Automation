@@ -6,7 +6,11 @@ import { describeLog, NetworkRecorder } from '../utils/network-log';
 import { test as base, type Page, type TestInfo } from '@playwright/test';
 import { GameLobbyPage } from '../pages/GameLobbyPage';
 import { SingleGamePage } from '../pages/SingleGamePage';
+import { SingleGameCard } from '../pages/SingleGameCard';
 import { SingleGameHelp } from '../pages/SingleGameHelp';
+import { SingleGameHistory } from '../pages/SingleGameHistory';
+import { SingleGameSlip } from '../pages/SingleGameSlip';
+import { GameServer } from '../utils/game-server';
 import { BetSlip } from '../pages/BetSlip';
 import type { LobbyConfig } from '../utils/game-config';
 import { defaultLanguage } from '../utils/language';
@@ -53,6 +57,13 @@ interface Fixtures {
   keepNotices: boolean;
   /** The guide, rules and settings of a single game. */
   help: SingleGameHelp;
+  /** The markets and prices of the chosen event. */
+  card: SingleGameCard;
+  /** The bets on the slip of a single game, and My Active Bets. */
+  bets: SingleGameSlip;
+  history: SingleGameHistory;
+  /** Stands between a single game and its server, to refuse, delay or change messages. */
+  server: GameServer;
 }
 
 /** Reads the version while the game loads, and attaches what was tested. */
@@ -176,6 +187,18 @@ export const test = base.extend<Fixtures>({
   keepNotices: [false, { option: true }],
   help: async ({ page, language }, use) => {
     await use(new SingleGameHelp(page, language));
+  },
+  card: async ({ page }, use) => {
+    await use(new SingleGameCard(page));
+  },
+  bets: async ({ page, language }, use) => {
+    await use(new SingleGameSlip(page, language));
+  },
+  history: async ({ page, language }, use) => {
+    await use(new SingleGameHistory(page, language));
+  },
+  server: async ({ page }, use) => {
+    await use(await new GameServer(page).connect());
   },
   game: async ({ page, browser, language, keepNotices }, use, testInfo) => {
     const game = new SingleGamePage(page, language);

@@ -4,6 +4,8 @@ export interface Stakes {
   min: number;
   max: number;
   default: number;
+  /** The smallest step between two stakes. 1 means whole amounts only, as on QA2. */
+  step: number;
 }
 export interface ExpectedRules {
   stakes: Stakes;
@@ -14,9 +16,10 @@ export interface RulesTable {
   game: string;
   rows: { market: string; values: string[] }[];
 }
-export type RuleValue = keyof Stakes | 'rtp';
+export type RuleValue = Exclude<keyof Stakes, 'step'> | 'rtp';
 
-const columns: Record<keyof Stakes, number> = { min: 0, max: 1, default: 2 };
+// The Help table shows min, max and default. The step is enforced in the slip, not listed here.
+const columns: Record<'min' | 'max' | 'default', number> = { min: 0, max: 1, default: 2 };
 
 /** The expected rules of an environment, or the default ones. Settings can replace the stakes. */
 export function expectedRules(
@@ -36,6 +39,7 @@ export function expectedRules(
       min: read('SINGLE_MIN_STAKE', rules.stakes.min),
       max: read('SINGLE_MAX_STAKE', rules.stakes.max),
       default: read('SINGLE_DEFAULT_STAKE', rules.stakes.default),
+      step: read('SINGLE_STAKE_STEP', rules.stakes.step),
     },
   };
 }

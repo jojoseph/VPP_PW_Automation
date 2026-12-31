@@ -1,6 +1,7 @@
 import { test, expect } from '../../../src/fixtures/test';
 import type { NetworkRecorder } from '../../../src/utils/network-log';
 import type { SingleGamePage } from '../../../src/pages/SingleGamePage';
+import { sum, waitForResults } from '../../../src/utils/bet-results';
 import { expectedRules } from '../../../src/utils/game-rules';
 import { showProblem } from '../../../src/utils/problem-picture';
 
@@ -91,8 +92,6 @@ test(
 async function followMoney(game: SingleGamePage, { money }: NetworkRecorder, before: number) {
   const slip = await game.readSlip();
   const { cost, payout } = await game.readTotals();
-  const sum = (amounts: (number | undefined)[]) =>
-    amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0);
   expect(payout, 'The payout at the bottom of the slip').toBeCloseTo(
     sum(slip.map((bet) => bet.amount)),
     2,
@@ -103,21 +102,7 @@ async function followMoney(game: SingleGamePage, { money }: NetworkRecorder, bef
   await expect
     .poll(() => game.readBalance(), 'The balance after the bet')
     .toBeCloseTo(before - cost, 2);
-  await test.step('Wait until the event has ended and the bets are settled', () =>
-    expect
-      .poll(
-        async () => {
-          // Another session of the same player ends this one. Waiting longer does not help.
-          if (await game.connectionLost.isVisible()) return 'lost';
-          return money.open ? 'waiting' : 'settled';
-        },
-        { message: 'The result of the bets', timeout: 360_000, intervals: [1_000] },
-      )
-      .not.toBe('waiting'));
-  await expect(
-    game.connectionLost,
-    'The game stopped. Is the player open somewhere else?',
-  ).toBeHidden();
+  await waitForResults(game, money, 360_000);
   const paid = sum(money.rows.map((bet) => bet.paid));
   await expect
     .poll(() => game.readBalance(), 'The balance after the result')

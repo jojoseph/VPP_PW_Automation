@@ -30,8 +30,9 @@ export function buildRegistry(suites: ListedSuite[]): RegistryEntry[] {
       seen.add(id);
 
       const names = tags.map((tag) => tag.replace(/^@/, ''));
-      const criterion = names.find((tag) => /^AC-\d+$/.test(tag));
-      if (!criterion) throw new Error(`${id} has no acceptance criterion tag such as @AC-01.`);
+      const criterion = names.find((tag) => /^(?:SG-[A-Z]+-)?AC-?\d+$/.test(tag));
+      if (!criterion)
+        throw new Error(`${id} has no acceptance criterion tag such as @AC-01 or @SG-SLP-AC01.`);
       return { id, title: name, file, criterion, tags: names.filter((tag) => tag !== criterion) };
     })
     .sort((a, b) => a.id.localeCompare(b.id));

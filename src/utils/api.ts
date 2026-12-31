@@ -7,9 +7,10 @@ export async function callApi(
   network: NetworkRecorder,
   address: string,
   method = 'GET',
+  headers: Record<string, string> = {},
 ): Promise<{ status: number; body: unknown; ms: number }> {
   const start = Date.now();
-  const response: APIResponse = await page.request.fetch(address, { method });
+  const response: APIResponse = await page.request.fetch(address, { method, headers });
   const ms = Date.now() - start;
   const text = await response.text();
   network.record(

@@ -48,7 +48,9 @@ export function phrase<T extends LaunchType>(type: T, key: Words<T>, language: s
 
 /** Reads an amount in any language, such as 1,234.50 or 1.234,50 €. */
 export function readAmount(text: string): number {
-  const digits = text.replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+  const signs = text.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
+  // ".50" is half. The dot of "kr. 1,00" belongs to the currency.
+  const digits = /^[.,]\d{1,2}$/.test(signs) ? `0${signs}` : signs.replace(/^[.,]+/, '');
   const decimals = /[.,](\d{1,2})$/.exec(digits)?.[1] ?? '';
   const whole = digits.slice(0, digits.length - (decimals ? decimals.length + 1 : 0));
   return Number(`${whole.replace(/\D/g, '')}.${decimals || 0}`);

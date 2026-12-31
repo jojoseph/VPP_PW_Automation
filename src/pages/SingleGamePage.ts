@@ -26,6 +26,11 @@ export class SingleGamePage {
   private readonly amount: Locator;
   /** In any odds format. */
   readonly prices: Locator;
+  /** On narrow screens the slip is behind this bar. */
+  private readonly slipBar: Locator;
+  /** The box that says that the event of the bet has closed. */
+  readonly closedBox: Locator;
+  private readonly gotIt: Locator;
   /** The game whose events were asked for last. */
   private channel = '';
 
@@ -42,6 +47,8 @@ export class SingleGamePage {
       .filter({ hasText: /\d:\d\d/ })
       .describe('the events');
     this.stake = this.app.locator('input[inputmode="decimal"]').describe('the stake');
+    this.gotIt = this.app.getByRole('button', { name: new RegExp(`^${words('gotIt')}$`, 'i') });
+    this.slipBar = this.app.getByRole('button', { name: new RegExp(`^${words('betslip')}$`, 'i') });
     this.placedMessage = this.app
       .getByText(new RegExp(words('placed')))
       .describe('the message that the bet was placed');
@@ -52,6 +59,10 @@ export class SingleGamePage {
       .frameLocator('iframe[srcdoc]')
       .getByRole('heading', { name: /an error has occurred/i })
       .describe('the error box');
+    this.closedBox = this.app
+      .frameLocator('iframe[srcdoc]')
+      .getByRole('heading', { name: new RegExp(words('noMoreBets'), 'i') })
+      .describe('the box "No more bets"');
     this.amount = this.app
       .getByText(new RegExp(`^${words('account')}$`, 'i'))
       .locator('xpath=following-sibling::h2[1]')
@@ -70,20 +81,22 @@ export class SingleGamePage {
 
   /** "Virtual Sports Notice" is shown only sometimes, and covers the page. It can be shown twice. */
   async closeNotices(): Promise<void> {
-    const buttons = this.app.getByRole('button', {
-      name: new RegExp(`^${phrase('single', 'gotIt', this.language)}$`, 'i'),
-    });
     await this.page.addLocatorHandler(
-      buttons.first(),
+      this.gotIt.first(),
       async () => {
         // The newest one is on top. It can close by itself, so a missed click does not matter.
-        await buttons
+        await this.gotIt
           .last()
           .click({ timeout: 2_000 })
           .catch(() => undefined);
       },
       { noWaitAfter: true },
     );
+  }
+
+  /** Stops closeNotices(), for tests that read a notice or a message with the button "Got it". */
+  async keepNotices(): Promise<void> {
+    await this.page.removeLocatorHandler(this.gotIt.first());
   }
 
   /** The lines of text on the screen. */
@@ -114,7 +127,21 @@ export class SingleGamePage {
     const config = (await answer.json()) as LobbyConfig;
     await expect(this.tiles.first().describe('the first tile')).toBeVisible();
     await expect(this.events.first().describe('the first event')).toBeVisible();
+    await this.accountLoaded();
     return { config, server: new URL(answer.url()).origin };
+  }
+
+  /** Until then, the slip shows NaN and undefined. Phones show no "Account". */
+  private async accountLoaded(): Promise<void> {
+    await expect
+      .poll(async () => (await this.slipBar.isVisible()) || /\d/.test(await this.readAccount()), {
+        message: 'The account has loaded',
+      })
+      .toBe(true);
+  }
+
+  private async readAccount(): Promise<string> {
+    return (await this.amount.isVisible()) ? this.amount.innerText() : '';
   }
 
   balance(symbol: string): Locator {
@@ -157,6 +184,56 @@ export class SingleGamePage {
     return { id: this.channel, hasEvents };
   }
 
+  /** Selects the tile of a game by its name. Returns the ID of the game. */
+  async openGame(name: RegExp): Promise<string> {
+    const names = (await this.listTiles()).map((tile) => tile.name);
+    const index = names.findIndex((text) => name.test(text));
+    if (index < 0) throw new Error(`No tile is named ${name}. There are: ${names.join(', ')}`);
+    const { id, hasEvents } = await this.openTile(index);
+    expect(hasEvents, `${names[index]} should show events`).toBe(true);
+    return id;
+  }
+
+  @step('Refresh the page')
+  async refresh(): Promise<void> {
+    await this.page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(this.tiles.first().describe('the first tile')).toBeVisible();
+    await expect(this.events.first().describe('the first event')).toBeVisible();
+    await this.accountLoaded();
+  }
+
+  /** The times under the video, such as 03:05 PM. */
+  async listTimes(): Promise<string[]> {
+    return (await this.events.allInnerTexts()).map((text) => text.trim());
+  }
+
+  @step((index: number) => `Choose event ${index + 1} of the list`)
+  async openEvent(index: number): Promise<string> {
+    const event = this.events.nth(index);
+    const time = (await event.innerText()).trim();
+    await note(`Choose the event at ${time}`);
+    await event.click();
+    return time;
+  }
+
+  /** The time of the event that is coloured as chosen. */
+  async chosenTime(): Promise<string> {
+    return this.events.evaluateAll((events) => {
+      const colour = (item: Element) => getComputedStyle(item).backgroundColor;
+      const usual = events.map(colour);
+      const odd = events.find((_, index) => usual.filter((c) => c === usual[index]).length === 1);
+      return odd?.textContent?.trim() ?? '';
+    });
+  }
+
+  /** Places what is on the slip, and waits for the confirmation. */
+  async placeAndConfirm(): Promise<void> {
+    // The message of the bet before stays for some seconds.
+    await expect(this.placedMessage).toBeHidden();
+    await this.placeBet();
+    expect(await this.readBetAnswer(), 'The answer to the bet').toBe('placed');
+  }
+
   /** Opens an event that starts later, and shows its prices. */
   @step('Choose a later event')
   async openLaterEvent(): Promise<void> {
@@ -184,7 +261,13 @@ export class SingleGamePage {
     await note(`Click the price ${await labelOf(this.prices.first())}`);
     // A click is lost if the prices of the event are just being replaced.
     await expect(async () => {
-      if (!(await this.stake.isVisible())) await this.prices.first().click({ timeout: 5_000 });
+      if (!(await this.stake.isVisible())) {
+        // The bar shows the number of bets.
+        const hasBet =
+          (await this.slipBar.isVisible()) && /[1-9]/.test(await this.slipBar.innerText());
+        if (hasBet) await this.slipBar.click({ timeout: 5_000 });
+        else await this.prices.first().click({ timeout: 5_000 });
+      }
       await expect(this.stake).toBeVisible({ timeout: 4_000 });
     }).toPass({ timeout: 30_000 });
     return Number(await this.stake.inputValue());

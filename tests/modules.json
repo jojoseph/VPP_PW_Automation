@@ -15,5 +15,21 @@
   "Single game guide": "Reads the Virtual Sports Notice and the six tips after it, and checks Got it, X and HOW TO PLAY.",
   "Single game rules": "Compares GAME RULES with the loaded games and with the expected stakes and RTP of every market. Checks that the bet slip keeps to the same stakes.",
   "Single game settings": "Chooses each language and odds format, and hides and shows the video.",
-  "API: Single game limits": "Checks the stakes that the server sends to a single game."
+  "API: Single game limits": "Checks the stakes that the server sends to a single game.",
+  "Single game session": "Opens a single game ten times, with a wrong or incomplete link, and without money. Refreshes it, also with a bet on the slip or right after Place bet.",
+  "Single game tiles": "Compares the tiles with the agreed games, and watches the times and LIVE on them.",
+  "Single game schedule": "Compares the event times with the server: 30 minutes ahead, the minutes between events, NFL one minute after NHL, time zones and midnight. Checks when betting closes.",
+  "Single game markets": "Compares the markets and prices of every game with the agreed list and the server, in all three odds formats. Chooses runners for Exacta and Trifecta.",
+  "Single game slip": "Adds, removes and keeps selections on the slip, up to 15. Looks at the slip on narrow and wide screens.",
+  "Single game stake": "Types and pastes right, wrong and unusual stakes, and checks the messages for the limits.",
+  "Single game payout": "Compares every shown payout and sum with stake x the price of the server, and compares one price in all odds formats.",
+  "Single game placing": "Places bets in every market of every game, several bets together, and 20 bets one after another. Checks My Active Bets and the balance.",
+  "Single game failed bets": "Lets bets fail: refused by the server, without a connection, without an answer or without enough money. The test causes these problems itself.",
+  "Single game settlement": "Places bets in every market, waits for the final result, and settles each bet again with the agreed rules. Checks that every winner is paid once.",
+  "Single game history": "Checks the order, the details, the filters and the empty messages of HISTORY.",
+  "Single game journey": "Follows one slip from the bet slip through My Active Bets to HISTORY, and checks that a settled bet reads the same in each, with the final score added in HISTORY.",
+  "Single game balance": "Shows small and large balances, and checks the buttons that leave the game.",
+  "Single game help": "Looks for the agreed topics in GAME RULES, and checks that the guide and the rules do not change a bet.",
+  "Single game screens": "Looks at the game on seven widths, with the keyboard alone, without video and on a slow network. Measures contrast and speed.",
+  "API: Single game server": "Sends wrong, repeated and changed bets and calls straight to the server, and checks that it refuses them. Checks tokens, players and secure addresses."
 }

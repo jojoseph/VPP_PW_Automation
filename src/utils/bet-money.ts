@@ -1,3 +1,5 @@
+import { marketOf, type EventFacts } from './settlement';
+
 /** What happened to the money of one bet, for the Results page of the Test Runner app. */
 export interface MoneyRow {
   game: string;
@@ -23,6 +25,11 @@ export interface MoneyRow {
   /** If the test read History. */
   history?: 'Right' | 'Wrong';
   problems: string[];
+  /** Where the server keeps the bet, to compare it with the feed and the result. */
+  eventId?: string;
+  marketId?: string;
+  /** What the server says about the finished event. */
+  facts?: EventFacts;
 }
 
 /** A bet as the slip or History shows it. */
@@ -48,6 +55,7 @@ interface ServerBet {
   OpaqueData?: string;
   GameCycleId?: string;
   ResultMultiplier?: number;
+  EventDetails?: EventFacts;
 }
 interface SentBet {
   Selection: Omit<ServerBet, 'Stake'>[];
@@ -61,15 +69,6 @@ interface ServerState {
   OpenBets?: { Bets: ServerBet[] }[];
   RecentBets?: { Bets: ServerBet[] }[];
 }
-
-/** The server sends only the number of a market. These are known from the screen. */
-const marketNames: Record<string, string> = {
-  '9': 'Match Result',
-  '192': 'Spread',
-  '193': 'Total Points',
-  '194': 'Money Line',
-  '295': 'Spread',
-};
 
 const gameName = (channel: string) =>
   channel
@@ -139,7 +138,7 @@ export class BetMoney {
         game: gameName(first?.Channel ?? ''),
         event: '',
         time: first ? new Date(first.EventTime).toISOString() : '',
-        market: shown?.market ?? marketNames[code] ?? `Market ${code}`,
+        market: shown?.market ?? marketOf(code)?.name ?? `Market ${code}`,
         selection,
         price: '',
         symbol: this.symbol,
@@ -148,6 +147,8 @@ export class BetMoney {
         before: before === undefined ? undefined : before / this.units,
         state: 'Not accepted',
         problems: [],
+        eventId: String(first?.EventId ?? ''),
+        marketId: first?.MarketId,
       };
       return { row, stake: Stake, key: `${first?.EventId} ${first?.MarketId}` };
     });
@@ -223,6 +224,7 @@ export class BetMoney {
       row.state = !isSettled ? 'Returned' : prize ? 'Won' : 'Lost';
       row.paid = (isSettled ? prize : prize || Number(bet.Stake)) / this.units;
       row.afterResult = balance / this.units;
+      row.facts = bet.EventDetails;
       const isPlain = (bet.ResultMultiplier ?? 1) === 1;
       if (row.state === 'Won' && row.payout !== undefined && isPlain && row.paid !== row.payout) {
         row.problems.push(
