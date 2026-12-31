@@ -48,7 +48,7 @@ Each test gets its own tab and player. Use at most three tabs, or two browsers w
 - `games` lists each game with its markets and their `rtp`.
 - `default` is used for every environment. Add a list under a name such as `dev1` if that environment differs.
 
-`SINGLE_MIN_STAKE`, `SINGLE_MAX_STAKE` and `SINGLE_DEFAULT_STAKE` replace the general stakes for one run.
+`SINGLE_MIN_STAKE`, `SINGLE_MAX_STAKE`, `SINGLE_DEFAULT_STAKE` and `SINGLE_STAKE_STEP` replace the general stakes for one run. `SINGLE_STAKE_STEP` is the smallest gap between two stakes (`1` on QA2, so whole amounts only); a decimal stake is refused.
 
 ### Languages
 
